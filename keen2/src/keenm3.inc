@@ -30,13 +30,15 @@ COVER   = $BC00             ; 21 x 14: cell is under something drawn this frame
 LATEC   = MAP_END           ; animated cells waiting (128 columns, 128 rows)
 LATER   = MAP_END+$80
 SPAWN   = $BE00             ; the level's spawn list (type, x, y; 0 ends)
+SWLIST  = SPAWN+$E0         ; its bridge switches (x, y, bridge x, y; 0 ends)
 
 ; header bytes (lvtab)
 LV_NANIM = 5
 LV_I143  = 6
-LV_I315  = 7
-LV_I434  = 8
+LV_I270  = 7                    ; a bridge piece (0: no bridges here)
+LV_I480  = 8                    ; a switch, both positions
 LV_I276  = 9
+LV_I493  = 10
 
 ; ===========================================================================
 ;  game state that survives a level
@@ -89,6 +91,9 @@ level_init
         sta done
         sta rndi
         sta kcards
+        sta touched
+        lda #1
+        sta lightson                ; (the VBI changes the palette)
         lda #$FF
         sta animf
         lda parts
@@ -124,6 +129,8 @@ lo_md   lda parts0                  ; died: lose this level's city
         dec lives
         bpl lo_m2
 game_end
+        lda #1                      ; the GAME OVER screens are never dark
+        sta lightson
         jsr check_high              ; no Keens left: GAME OVER, a high score?
         lda #0
         sta winup
@@ -147,6 +154,8 @@ lo_dead lda parts0                  ; died: lose this level's city
         dec lives
         bpl lo_2
         jsr new_game                ; no Keens left: a new game
+        lda #1                      ; (still on the test keys)
+        sta direct
 lo_2    jmp start_level
         .endif
 
@@ -694,6 +703,11 @@ latect  .ds 1
 lated   .ds 1
 parts0  .ds 1               ; parts at the level start
 kcards    .ds 1               ; bits: keycards 1-4
+touched .ds 1                   ; buttontouched: Keen is at a switch
+swx     .ds 1                   ; switchxtile, switchytile
+swy     .ds 1
+lightson dta 1                  ; 0: the lights are off
+palon   dta 1                   ; what the palette shows
 gone    .ds 1
 done    .ds 1
 starts  .ds 1               ; level starts (for the test harness)
@@ -708,6 +722,8 @@ dtop    .ds 1
 dcur    .ds 1
 dy      .ds 1
 pobjcount .ds 1           ; pobjlist (doors, cannons, border flash, falling block)
+btx     .ds 1                   ; ToggleSwitch: the bridge's first cell
+bty     .ds 1
 po_type .ds MAXPOBJ
 po_x    .ds MAXPOBJ         ; tile x, y
 po_y    .ds MAXPOBJ

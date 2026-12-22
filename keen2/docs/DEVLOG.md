@@ -135,3 +135,39 @@ Room left: 407 bytes of main program in the test build, 4.7K in the logic bank,
 4.5K in the map bank.
 
 Disk boot takes about 160 seconds at standard SIO speed.
+
+## Milestone 2: switches, bridges and lights
+
+Button 2 (the pogo button) at a switch flips it instead of using the pogo
+stick, while walking, jumping or on the pogo (KeenWalk, KeenJump, KeenPogoAir;
+not KeenPogoGround, as in the original).
+
+- **Switch list**: the info plane isn't in the level data, so the converter
+  adds each bridge switch and its bridge's first cell as four bytes at $E0 in
+  the spawn page (`SWLIST`), and tiles 270, 480 and 493 where they are needed.
+- **Bridges** (`toggle_switch`, `bridge_create`, `bridge_remove` in
+  keenm3l.inc): a pobj that sets or clears one cell every 12 tics. Flipping
+  the switch part-way turns it round, as in the original. A wall to the right
+  of the first cell makes it grow to the left. In the original a door's x is
+  in global units, so a door never matches a bridge; here only bridge types
+  are compared.
+- **Lights**: `lightson` is copied to the VBXE palette in the vertical blank
+  (`pal_set`): colours 0-7 black, 8-15 the dim colours 0-7 (IDLIBC.C,
+  colors[1]). Windows opened in the dark are dark too, as in the original.
+  A new level start, the map and GAME OVER use the normal colours.
+- **A Tantalus Ray's switch** (tile 479 at x+3, y+5) only clicks until M4.
+- `buttontouched` is cleared at level start. The original keeps the last
+  level's value for the first update.
+- Test keys: a game over no longer drops back to the world map.
+
+test_levels.py now also compares the bridge objects, the whole map, and the
+palette, and warps Keen to switches and flips them. SCEN tokens `j` (fire) and
+`p` (Space) play a scripted scene.
+
+Test results, 16 levels from cartridge and from disk, plus longer runs of the
+switch levels, a 4K-bank core with random VRAM and an Ultimate 1MB, PAL, and
+randomly late interrupts: 0 state mismatches in 19,937 updates, 0 differences
+in 7,480 screens (604 of them dark), 110 flips. All four bridges were also
+played by script; Keen crosses the one in level 5.
+
+Room left: 292 bytes of main program in the test build.

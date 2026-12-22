@@ -131,13 +131,44 @@ def s16(v):
     return v - 0x10000 if v & 0x8000 else v
 
 
+def bridges():
+    p = lambda n, i: m.ram[labels[n] + i]
+    s8 = lambda v: v - 256 if v > 127 else v
+    return tuple((i, p('PO_TYPE', i), p('PO_X', i), p('PO_Y', i), p('PO_T1', i), s8(p('PO_T4', i)))
+                 for i in range(R('POBJCOUNT')) if p('PO_TYPE', i) >= kr.P_BRCREATE)
+
+
+def map_differs(ref):
+    """cells whose tile number is not the reference's"""
+    w, h = ref.lv.width, ref.lv.height
+    out = []
+    for y in range(h):
+        row = m.ram[labels['ROWLO'] + y] | m.ram[labels['ROWHI'] + y] << 8
+        for x in range(w):
+            k = m.ram[row + x]
+            t = m.ram[labels['TNLO'] + k] | m.ram[labels['TNHI'] + k] << 8
+            if t != ref.words[y * w + x]:
+                out.append((x, y, t, ref.words[y * w + x]))
+    return out
+
+
+def expected_palette(ref):
+    """the EGA colours, or colors[1] with the lights off"""
+    e = [(0, 0, 0), (0, 0, 170), (0, 170, 0), (0, 170, 170), (170, 0, 0), (170, 0, 170), (170, 85, 0), (170, 170, 170),
+         (85, 85, 85), (85, 85, 255), (85, 255, 85), (85, 255, 255), (255, 85, 85), (255, 85, 255), (255, 255, 85),
+         (255, 255, 255)]
+    if not ref.lightson:
+        e = [(0, 0, 0)] * 8 + e[:8]
+    return [tuple(c & 0xFE for c in rgb) for rgb in e + [(0, 0, 0)]]
+
+
 def atari_state():
     lives = R('LIVES')
     return dict(x=R('KX', 3), y=R('KY', 3), xspeed=s16(R('XSPD', 2)), yspeed=s16(R('YSPD', 2)),
                 think=R('THINK'), shape=R('SHAPE'), originx=R('OX3', 3), originy=R('OY3', 3),
                 score=R('SCORE', 4), lives=lives - 256 if lives > 127 else lives, ammo=R('AMMO', 2),
                 pogo=R('POGO'), keys=R('KCARDS'), parts=R('PARTS'),
-                border=R('BORDER'),
+                border=R('BORDER'), touched=R('TOUCHED'), lights=R('LIGHTSON'), bridges=bridges(),
                 objects=tuple((i, OBR('OB_CLS', i), OBR('OB_THK', i), s24(OBR('OB_X', i, 3)), s24(OBR('OB_Y', i, 3)),
                                OBR('OB_SHP', i)) for i in range(1, R('NUMOBJ')) if OBR('OB_CLS', i)))
 
@@ -163,13 +194,23 @@ def warp_targets(ref):
                 out.append((x, y, tt))
             if tt == -2 and (x + y) % 9 == 0:    # see-through tiles: be seen behind them
                 out.append((x, y, 50))
+            if tt in (23, 25, 26):
+                out += [(x, y, 60)] * 3
     return out
 
 
 def order(t, rng):
     rng.shuffle(t)
     special = [c for c in t if 2 <= c[2] <= 5]
-    return [c for c in t if c not in special[:3]] + special[:3]
+    t = [c for c in t if c not in special[:3]] + special[:3]
+    sw = [c for c in t if c[2] == 60]              # every other warp goes to a switch
+    if sw:
+        rest = [c for c in t if c[2] != 60]
+        out = []
+        while rest or sw:
+            out += ([rest.pop()] if rest else []) + ([sw.pop()] if sw else [])
+        t = out[::-1]
+    return t
 
 
 def wait_idle():
@@ -232,9 +273,11 @@ def play(LV, game):
     d, b, b2, left = None, 0, 0, 0
     next_warp = 30
     # SCEN="x,y:tokens": at frame 30 warp there (with the T cheat), then play the
-    # tokens: <dir or .><frames>[s] (s = shoot: fire + Space), e.g. "e8 .4 es3 .600"
+    # tokens: <dir or .><frames>[s] (s = shoot: fire + Space,
+    # j = jump: fire, p = Space), e.g. "e8 .4 es3 .600"
     scen = os.environ.get('SCEN')
     script = []
+    flips0 = 0
     for frame in range(FRAMES):
         if scen and frame == 30:
             pos, toks = scen.split(':')
@@ -270,11 +313,12 @@ def play(LV, game):
             W('KCARDS', 15)
             quiet = -1000
             for t in toks.split():
-                sh = t.endswith('s')
-                t = t.rstrip('s')
+                sh, sp = t.endswith('s'), t.endswith('p')     # p: Space alone
+                jp = t.endswith('j')                          # j: fire alone
+                t = t.rstrip('spj')
                 dd = t.rstrip('0123456789')
                 n = int(t[len(dd):])
-                script += [(None if dd in ('', '.') else dd, 1 if sh else 0, 1 if sh else 0)] * n
+                script += [(None if dd in ('', '.') else dd, 1 if sh or jp else 0, 1 if sh or sp else 0)] * n
             scen = None
             left = 0
         if os.environ.get('PROF') and frame == 100:
@@ -290,7 +334,7 @@ def play(LV, game):
                 b, b2 = 1, 1
             left = rng.randint(3, 45)
         left -= 1
-        if WARP and targets and frame >= next_warp and not ended and ref.think in (kr.WALK, kr.JUMP):
+        if WARP and targets and frame >= next_warp and not script and not ended and ref.think in (kr.WALK, kr.JUMP, kr.POGOAIR):
             wait_idle()
             gnow = R('GTICKS', 2)              # an update finished while waiting:
             if gnow != gt and R('STARTS') == st:   # it ran before the warp
@@ -313,6 +357,14 @@ def play(LV, game):
                 W('KCARDS', R('KCARDS') | 1 << (tt - 2))
             quiet = -1000                  # nothing to compare until it has moved
             next_warp = frame + rng.randint(40, 120)
+            if tt == 60:                     # a switch: flip it a few times, then try its bridge
+                for _ in range(rng.randint(1, 4)):
+                    script += [(None, 0, 0)] * rng.choice([1, 6, 12, 20, 45]) + [(None, 0, 1)] * rng.randint(3, 8)
+                    script += [(None, 0, 0)] * rng.choice([4, 30, 100, 200])
+                br = next(((a, c) for sx, sy, a, c in mk.bridge_switches(ref.lv, info) if (sx, sy) == (x, y)), None)
+                if br:
+                    for off in (rng.randint(0, 3), rng.randint(-3, 0)):
+                        targets.append((br[0] + off, br[1], 61))
         m.ram[0x278] = STICK[d]
         m.ram[0x284] = 0 if b else 1
         m.ram[0xD20F] = 0xFB if b2 else 0xFF
@@ -346,6 +398,12 @@ def play(LV, game):
             seen0 = {(o.obclass, o.think) for o in ref.objlist} | {('k', ref.think)}
             ref.step(d, b, b2)
             stats['updates'] += 1
+            stats['flips'] = stats.get('flips', 0) + (ref.flips != flips0)
+            flips0 = ref.flips
+            for p in ref.pobjs:
+                if p['type'] == kr.P_BRIDLE and not p.get('seen'):
+                    p['seen'] = True
+                    stats['bridges'] = stats.get('bridges', 0) + 1
             seen1 = {(o.obclass, o.think) for o in ref.objlist} | {('k', ref.think)}
             if ref.gone or ref.done:
                 ended = True
@@ -432,10 +490,19 @@ def play(LV, game):
         if R('PEND') or m.blit_addr is not None or R('WINUP'):
             continue
         quiet = 99                         # once per quiet stretch
+        cells = map_differs(ref)
+        if cells:
+            mism += 1
+            print('  frame %d level %d: map differs %s' % (frame, LV, cells[:6]))
         ref.masked_drawn = False
         want = ref.compose(tiles, sprites)
         stats['masked'] += ref.masked_drawn
         w, h, rgb = m.render()
+        pal = expected_palette(ref)
+        stats['dark'] = stats.get('dark', 0) + (not ref.lightson)
+        if [tuple(v & 0xFE for v in c) for c in m.palette[1][:17]] != pal:
+            mism += 1
+            print('  frame %d level %d: wrong palette' % (frame, LV), m.palette[1][:17])
         pal = m.palette[1]
         bad = 0
         for i in range(320 * 200):

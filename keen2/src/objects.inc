@@ -839,7 +839,11 @@ tpa_4   lda block
 tpa_4b  jsr borders
         jsr b2_edge
         beq tpa_5
-        lda #T_JUMP                 ; pogo off
+        lda touched
+        beq tpa_4c
+        jsr toggle_switch
+        jmp tpa_5
+tpa_4c  lda #T_JUMP                 ; pogo off
         sta think
 tpa_5   lda btn1
         and btn2

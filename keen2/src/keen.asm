@@ -748,7 +748,14 @@ vbi_s   ldy #VB_BL_ADR0
         sta (vbx),y
 vbi_d   lda #0
         sta pend
-vbi_x   jmp SYSVBV
+vbi_x   lda vbilock
+        bne vbi_y
+        lda lightson                ; TurnLightsOn / TurnLightsOff
+        cmp palon
+        beq vbi_y
+        sta palon
+        jsr pal_set
+vbi_y   jmp SYSVBV
 
 ; ---- keyboard ---------------------------------------------------------------
 keys    lda CH
@@ -1268,6 +1275,51 @@ pi_l    ldy #VB_CR
         bne pi_l
         rts
 
+; the lights: A = 1 the usual colours, A = 0 the dark ones (colors[1]: 0-7
+; black, 8-15 the dim colours 0-7). Called in the vertical blank.
+pal_set tax
+        ldy #VB_PSEL
+        lda #1
+        sta (vbx),y
+        dey                         ; VB_CSEL
+        lda #0
+        sta (vbx),y
+        cpx #0
+        bne pi_1                    ; (X = 1 -> 0 below)
+        ldx #24
+ps_l    ldy #VB_CR
+        lda #0
+        sta (vbx),y
+        iny
+        sta (vbx),y
+        iny                         ; VB_CB: on to the next colour
+        sta (vbx),y
+        dex
+        dex
+        dex
+        bne ps_l
+        ; X = 0: colours 0-7 of the table follow
+        lda #24
+        dta $2C
+pi_1    lda #51
+        ldx #0
+        sta ps_end+1
+ps_m    ldy #VB_CR
+        lda ega_pal,x
+        sta (vbx),y
+        iny
+        lda ega_pal+1,x
+        sta (vbx),y
+        iny
+        lda ega_pal+2,x
+        sta (vbx),y
+        inx
+        inx
+        inx
+ps_end  cpx #51
+        bne ps_m
+        rts
+
 ; ===========================================================================
 ;  numbers for the windows (wdec): put_score into the scratch line
 ; ===========================================================================
@@ -1333,7 +1385,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M1',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M2',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128

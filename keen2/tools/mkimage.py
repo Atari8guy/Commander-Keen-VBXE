@@ -91,6 +91,24 @@ def map_words(data, lv, extra_rows=4):
     return w[16:16 + lv.width * (lv.height + extra_rows)]
 
 
+SWITCHES = 0xE0         # in the spawn page: x, y, bridge x, bridge y per bridge switch; 0 ends
+
+
+def bridge_switches(lv, info):
+    """every switch that works a bridge (ToggleSwitch reads its info plane value)"""
+    out = []
+    s8 = lambda v: v - 256 if v > 127 else v
+    for i, t in enumerate(lv.tiles):
+        x, y = i % lv.width, i // lv.width
+        if t >= len(info['intile']) or info['intile'][t] not in (23, 25, 26) or t == 271:
+            continue
+        if x + 3 < lv.width and y + 5 < lv.height and lv.tile(x + 3, y + 5) == 479:
+            continue                                    # a Tantalus Ray's
+        v = lv.info[i]
+        out.append((x, y, x + s8(v & 255), y + s8(v >> 8)))
+    return out
+
+
 def anim_tables(nexttile, ntiles):
     """tile_anim0..3 as tile numbers (KEENMAIN.C)"""
     a = [[i] * 4 for i in range(ntiles)]
@@ -256,6 +274,9 @@ def assets(src):
         lv = ck.Level(data)
         words = map_words(data, lv)                 # map + 4 rows beyond
         extra = {143, 276}                              # tiles that SETTILE can put in
+        sw = bridge_switches(lv, info) if n not in (WORLDMAP, TITLEMAP, ENDINGMAP) else []
+        if sw:
+            extra |= {270, 480, 493}                    # a bridge piece, both switch positions
         if n == WORLDMAP:
             extra |= set(MAP_TILES)
         used = sorted(set(words) | extra)
@@ -290,8 +311,8 @@ def assets(src):
         start = [(i % lv.width, i // lv.width) for i, v in enumerate(lv.info) if v == 255]
         kx, ky = start[0] if start else (2, 2)
         hdr = bytearray(256)
-        hdr[0:10] = bytes([lv.width, lv.height, len(used) & 255, kx, ky, len(animated),
-                          index[143], 0, 0, index[276]])
+        hdr[0:11] = bytes([lv.width, lv.height, len(used) & 255, kx, ky, len(animated),
+                          index[143], index.get(270, 0), index.get(480, 0), index[276], index.get(493, 0)])
         hdr[17:19] = struct.pack('<H', len(words))      # info map offset (world map)
         hdr[32:32 + len(MAP_TILES)] = bytes(index.get(t, 0) for t in MAP_TILES)
         hdr[48:48 + len(animated)] = bytes(animated)
@@ -300,7 +321,9 @@ def assets(src):
             if n not in (WORLDMAP, TITLEMAP, ENDINGMAP) and (1 <= v <= 7 or v == 255):
                 spawn += bytes([v, i % lv.width, i // lv.width])
         spawn += bytes(1)
-        assert len(spawn) <= 256, 'level %d: spawn list too long' % n
+        assert len(spawn) <= SWITCHES, 'level %d: spawn list too long' % n
+        spawn += bytes(SWITCHES - len(spawn)) + b''.join(bytes(s) for s in sw) + bytes(1)
+        assert len(spawn) <= 256, 'level %d: too many switches' % n
         blob = (bytes(hdr) + bytes(mid) + bytes(hi) + bytes(flags) + bytes(intile) + bytes(amid) + bytes(ahi)
                 + bytes(tnum_lo) + bytes(tnum_hi) + bytes(spawn) + bytes(256 - len(spawn))
                 + bytes(index[t] for t in words))

@@ -5,7 +5,8 @@ Used only to test the 6502 port update by update, at tics = 6 (MINTICS).
 It started as the Keen 1 port's keenref.py, without that episode's enemies.
 Milestone 1: Keen (walking, jumping, pogo, ray gun, death, exit), items, doors
 and keycards, hazards, the shots, and the screen with opaque (intile -1) and
-see-through (intile -2) foreground tiles. No enemies, switches or rays yet.
+see-through (intile -2) foreground tiles.
+Milestone 2: switches, bridges and the light switch. No enemies or rays yet.
 """
 TICS = 6
 TG = 1 << 12          # TILEGLOBAL
@@ -16,7 +17,7 @@ WALK, STARTJUMP, JUMP, DEAD, EXIT, SHOOT, POGOAIR, POGOGROUND, SHOT, SPLASH, DYI
 NOTHING, KEENOBJ, GRUNTOBJ, YOUTHOBJ, ELITEOBJ, SCRUBOBJ, GUARDOBJ, PLATFORMOBJ, SPARKOBJ, VOLATILEOBJ, \
     SHOTOBJ, ENEMYSHOTOBJ, SPLASHOBJ, DEADOBJ = range(14)
 C_NULL, C_KEEN, C_SHOT = range(3)
-P_NOTHING, P_DOOR, P_FLASH = range(3)
+P_NOTHING, P_DOOR, P_FLASH, P_BRCREATE, P_BRREMOVE, P_BRIDLE = range(6)
 
 
 class Rnd:
@@ -160,6 +161,10 @@ class Keen:
         self.pobjs = []               # pobjlist: doors, cannons, border flash, falling block
         self.health = 0
         self.border = 3               # EGA border colour (BorderFlash)
+        self.touched = False          # buttontouched
+        self.switch = (0, 0)          # switchxtile, switchytile
+        self.lightson = True
+        self.flips = 0                # (for the test's statistics)
         self.placed = []              # tiles placed this update: (phase, tile, x, y global)
         self.draw = (self.x, self.y, self.shapenum)   # Keen's sprite as placed
         self.parts_at_start = list(self.game.parts)
@@ -431,7 +436,9 @@ class Keen:
         if b1:
             self.jump_setup()
         b2, p1, p2 = self.ctrl[2], self.ctrl2[1], self.ctrl2[2]
-        if b2 and not p2:
+        if b2 and not p2 and self.touched:
+            self.toggle_switch()
+        elif b2 and not p2:
             self.temp1 = 0
             self.temp2 = self.xspeed
             self.xspeed = 0
@@ -503,7 +510,9 @@ class Keen:
             self.xspeed = 0
         self.borders()
         b2, p1, p2 = self.ctrl[2], self.ctrl2[1], self.ctrl2[2]
-        if b2 and not p2:
+        if b2 and not p2 and self.touched:
+            self.toggle_switch()
+        elif b2 and not p2:
             self.think = JUMP
         if b1 and b2:
             self.shoot_setup()
@@ -643,7 +652,9 @@ class Keen:
             return
         self.borders()
         b2, p1, p2 = self.ctrl[2], self.ctrl2[1], self.ctrl2[2]
-        if b2 and not p2 and self.game.pogo:
+        if b2 and not p2 and self.touched:
+            self.toggle_switch()
+        elif b2 and not p2 and self.game.pogo:
             self.think = POGOAIR
         if b1 and b2 and not p1 and not p2:
             self.shoot_setup()
@@ -733,9 +744,59 @@ class Keen:
                         (1, pob['temp3'], pob['x'], pob['y'] + 2 * TG),
                         (1, pob['temp2'], pob['x'], pob['y'] + 3 * TG)]
 
+    def toggle_switch(self):
+        """ToggleSwitch"""
+        x, y = self.switch
+        self.flips += 1
+        if self.gettile(x + 3, y + 5) == 479:       # a Tantalus Ray's: Milestone 4
+            return
+        t = self.gettile(x, y)
+        if t == 480:
+            self.settile(x, y, 493)
+        elif t == 493:
+            self.settile(x, y, 480)
+        elif t == 271:
+            self.lightson = not self.lightson
+            return
+        v = self.lv.info[y * self.lv.width + x]
+        s8 = lambda b: b - 256 if b > 127 else b
+        tx, ty = x + s8(v & 255), y + s8(v >> 8)
+        for p in self.pobjs:                        # (a door's x and y are in global units)
+            if p['type'] != P_NOTHING and p['x'] == tx and p['y'] == ty:
+                p['type'] = P_BRCREATE if p['type'] == P_BRREMOVE else P_BRREMOVE
+                return
+        self.find_free_pobj().update(type=P_BRCREATE, x=tx, y=ty, temp1=0, temp4=0,
+                                     temp2=-1 if self.west(self.gettile(tx + 1, ty)) else 1,
+                                     temp3=self.gettile(tx, ty))
+
+    def bridge_create(self, pob):
+        pob['temp1'] += TICS
+        if pob['temp1'] < 12:
+            return
+        pob['temp1'] -= 12
+        x = pob['x'] + pob['temp4']
+        if self.gettile(x, pob['y']) != pob['temp3']:
+            pob['type'] = P_BRIDLE                  # think = NullPThink
+        else:
+            self.settile(x, pob['y'], 270)
+            pob['temp4'] += pob['temp2']
+
+    def bridge_remove(self, pob):
+        pob['temp1'] += TICS
+        if pob['temp1'] < 12:
+            return
+        pob['temp1'] -= 12
+        pob['temp4'] -= pob['temp2']
+        x = pob['x'] + pob['temp4']
+        if self.gettile(x, pob['y']) != 270:
+            pob['type'] = P_NOTHING
+        else:
+            self.settile(x, pob['y'], pob['temp3'])
+
     def check_tiles(self):
         if self.think == DEAD:
             return
+        self.touched = False
         g = self.game
         for x in range(tile(self.left), tile(self.right) + 1):
             for y in range(tile(self.top), tile(self.bottom) + 1):
@@ -770,6 +831,9 @@ class Keen:
                     self.settile(x, y, 143)
                 elif tt == 22:
                     self.settile(x, y, 143)
+                elif tt in (23, 25, 26):
+                    self.touched = True
+                    self.switch = (x, y)
                 elif tt == 24:                  # the secret warp: LevelDone = ex_warped
                     self.done = True
                     self.warped = True
@@ -832,6 +896,10 @@ class Keen:
                 self.door_think(pob)
             elif pob['type'] == P_FLASH:
                 self.border_flash(pob)
+            elif pob['type'] == P_BRCREATE:
+                self.bridge_create(pob)
+            elif pob['type'] == P_BRREMOVE:
+                self.bridge_remove(pob)
         self.ctrl2 = self.ctrl
         if self.gone:                 # flew off: restart the level, lose its parts
             self.game.parts = list(self.parts_at_start)
@@ -914,7 +982,9 @@ class Keen:
                     score=g.score, lives=g.lives, ammo=g.ammo, pogo=int(g.pogo),
                     keys=sum(1 << k for k in range(4) if g.keys[k]),
                     parts=sum(1 << k for k in range(8) if g.parts[k]),
-                    border=self.border, objects=self.objects())
+                    border=self.border, objects=self.objects(), touched=int(self.touched), lights=int(self.lightson),
+                    bridges=tuple((i, p['type'], p['x'], p['y'], p['temp1'], p['temp4']) for i, p in enumerate(self.pobjs)
+                                  if p['type'] >= P_BRCREATE))
 
     def objects(self):
         """the other live objects: (slot, class, think, x, y, shape)"""

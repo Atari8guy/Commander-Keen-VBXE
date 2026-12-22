@@ -786,7 +786,11 @@ tw_8    lda btn1
         jsr jump_setup
 tw_8b   jsr b2_edge                 ; button 2: the pogo stick
         jeq tw_9
-        lda #0
+        lda touched                 ; at a switch: flip it instead
+        beq tw_8c
+        jsr toggle_switch
+        jmp tw_9
+tw_8c   lda #0
         sta temp1
         sta temp1+1
         lda xspd
@@ -941,7 +945,11 @@ tj_4    lda block
 tj_4b   jsr borders
         jsr b2_edge
         jeq tj_5
-        lda pogo
+        lda touched
+        beq tj_4c
+        jsr toggle_switch
+        jmp tj_5
+tj_4c   lda pogo
         jeq tj_5
         lda #T_POGOA
         sta think

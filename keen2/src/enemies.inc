@@ -17,6 +17,9 @@ T_NULL      = 12
 P_NOTHING   = 0
 P_DOOR      = 1
 P_FLASH     = 2
+P_BRCREATE  = 3                 ; a bridge: growing, going away, waiting
+P_BRREMOVE  = 4
+P_BRIDLE    = 5
 
 COL_CYAN    = $96               ; EGA 3 and 14 on the border
 COL_YELLOW  = $1C
@@ -327,8 +330,16 @@ pt_l    cpx pobjcount
         jsr door_think
         jmp pt_n
 pt_2    cmp #P_FLASH
-        bne pt_n
+        bne pt_3
         jsr flash_think
+        jmp pt_n
+pt_3    cmp #P_BRCREATE
+        bne pt_4
+        jsr bridge_create
+        jmp pt_n
+pt_4    cmp #P_BRREMOVE
+        bne pt_n
+        jsr bridge_remove
 pt_n    ldx pbc
         inx
         bne pt_l

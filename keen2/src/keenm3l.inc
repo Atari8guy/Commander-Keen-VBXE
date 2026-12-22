@@ -259,7 +259,9 @@ check_tiles
         cmp #T_DEAD
         bne ct_0
         rts
-ct_0    TILEOF kl
+ct_0    lda #0
+        sta touched
+        TILEOF kl
         sta ctl
         TILEOF kr
         sta ctr
@@ -401,7 +403,18 @@ co_8    cmp #22
         jmp co_143
 co_9    beq co_22
         cmp #24                     ; 24: the secret warp (ex_warped)
-        bne co_x
+        beq co_24
+        bcc co_sw                   ; 23, 25, 26: a switch; Keen can flip it
+        cmp #27
+        bcs co_x
+co_sw   lda #1
+        sta touched
+        lda ctx
+        sta swx
+        lda cty
+        sta swy
+        rts
+co_24
         lda #2
         sta done
         rts
@@ -511,6 +524,170 @@ od_1    ldx dslot
         ldy dtop
         iny
         jmp settile
+
+; ---- ToggleSwitch: button 2 at a switch ------------------------------------
+toggle_switch
+        lda #S_CLICK
+        jsr play_snd
+        lda swx                     ; GETTILE(x + 3, y + 5) is 479: a Tantalus Ray's
+        clc
+        adc #3
+        sta ctx
+        lda swy
+        adc #5
+        tay
+        jsr cellidy
+        tax
+        lda TNHI,x
+        cmp #>479
+        bne tg_1
+        lda TNLO,x
+        cmp #<479
+        bne tg_1
+        rts                         ; (Milestone 4)
+tg_1    lda swx
+        sta ctx
+        ldy swy
+        jsr cellidy
+        tax
+        ldy TNHI,x                  ; 271: the lights
+        cpy #>271
+        bne tg_2
+        ldy TNLO,x
+        cpy #<271
+        bne tg_2
+        lda lightson
+        eor #1
+        sta lightson
+        rts
+tg_2    ldy #0                      ; the bridge this switch works
+tg_f    lda SWLIST,y
+        beq tg_x
+        cmp swx
+        bne tg_fn
+        lda SWLIST+1,y
+        cmp swy
+        beq tg_got
+tg_fn   iny
+        iny
+        iny
+        iny
+        bne tg_f
+tg_x    rts
+tg_got  lda SWLIST+2,y
+        sta btx
+        lda SWLIST+3,y
+        sta bty
+        txa                         ; 480 <-> 493
+        ldx lvtab+LV_I493
+        cmp lvtab+LV_I480
+        beq tg_set
+        ldx lvtab+LV_I480
+        cmp lvtab+LV_I493
+        bne tg_br
+tg_set  txa
+        ldy swy
+        jsr settile
+tg_br   ldx #0                      ; its bridge object, if there is one
+tg_l    cpx pobjcount
+        bcs tg_new
+        lda po_type,x
+        cmp #P_BRCREATE
+        bcc tg_n                    ; (doors and the flash never match)
+        lda po_x,x
+        cmp btx
+        bne tg_n
+        lda po_y,x
+        cmp bty
+        beq tg_old
+tg_n    inx
+        bne tg_l
+tg_old  lda #P_BRCREATE             ; going away: come back, else go away
+        ldy po_type,x
+        cpy #P_BRREMOVE
+        beq tg_o1
+        lda #P_BRREMOVE
+tg_o1   sta po_type,x
+        rts
+tg_new  jsr find_free_pobj
+        bcc tg_x
+        lda #P_BRCREATE
+        sta po_type,x
+        lda btx
+        sta po_x,x
+        sta ctx
+        lda bty
+        sta po_y,x
+        tay
+        jsr cellidy                 ; temp3 = the tile it replaces (an index)
+        sta po_t3,x
+        iny                         ; a wall right of it: it grows to the left
+        lda (gp),y
+        tay
+        lda tflag,y
+        and #FL_WEST
+        beq tg_r
+        lda #$FF
+        dta $2C                     ; (bit abs: skip the lda)
+tg_r    lda #1
+        sta po_t2,x
+        rts
+
+; ---- BridgeCreate / BridgeRemove (pobj X): one piece every 12 tics ---------
+bridge_time
+        lda po_t1,x
+        clc
+        adc #TICS
+        sta po_t1,x
+        cmp #12
+        bcc bt_x                    ; C=0: not yet
+        sbc #12
+        sta po_t1,x
+        sec
+bt_x    rts
+
+; the cell at po_x + temp4: ctx, Y = row, A = its tile index
+bridge_cell
+        lda po_x,x
+        clc
+        adc po_t4,x
+        sta ctx
+        ldy po_y,x
+        jmp cellidy
+
+bridge_create
+        jsr bridge_time
+        bcc br_x
+        jsr bridge_cell
+        cmp po_t3,x
+        beq br_1
+        lda #P_BRIDLE               ; all of it is there: wait
+        sta po_type,x
+        rts
+br_1    lda po_t4,x
+        clc
+        adc po_t2,x
+        sta po_t4,x
+        lda lvtab+LV_I270
+br_set  ldy po_y,x
+        jmp settile
+br_x    rts
+
+bridge_remove
+        jsr bridge_time
+        bcc br_x
+        lda po_t4,x
+        sec
+        sbc po_t2,x
+        sta po_t4,x
+        jsr bridge_cell
+        cmp lvtab+LV_I270
+        beq br_2
+        lda #P_NOTHING
+        sta po_type,x
+        rts
+br_2    lda po_t3,x
+        jmp br_set
 
 ; ---- DoorThink (pobj X) ------------------------------------------------
 door_think
