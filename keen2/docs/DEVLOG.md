@@ -41,7 +41,8 @@ python keen2/tools/ck2dump.py  <Keen 2 folder or zip> <out>   # pictures, texts,
 | Small picture: SAVED (Keen 1's second group was at $00E900; the longer sounds need that) | $00F000 |
 | Tiles | $010000-$03B0FF |
 | Sprites | $03B100-$048C3F |
-| Scroll area | $049000-$073FFF |
+| See-through foreground tiles (from M1) | $049000-$04B9FF |
+| Scroll area | $04BA00-$073FFF |
 | Pictures | $074000 |
 | Current level | $07C000 |
 
@@ -88,3 +89,49 @@ enemies and 6 platforms. These are the ones to time in M3 and M4.
 ### Other start values
 
 A new game starts with the pogo stick already in hand (InitGame, Episode 2).
+
+## Milestone 1: Keen in the Mothership
+
+```
+python keen2/tools/build.py <Keen 2 folder or zip>          -> keen2/build/
+python keen2/tools/build.py <Keen 2 folder or zip> --test   -> keen2/build_t/ (test keys)
+python keen2/tools/test_levels.py <Keen 2 folder> keen2/build_t atr|car|car127 1 16 1200 1 warp
+```
+
+`KEEN2.ATR`, `KEEN2.CAR` and `KEEN2.BIN` boot like the Keen 1 port. All 16
+levels load; Keen walks, jumps, pogos and shoots; items, keycards, doors,
+hazards, death and exits work. The levels hold no enemies, platforms or rays
+yet (M3, M4), and switches do nothing (M2).
+
+The source is a copy of the Keen 1 port's v1.0 without that episode's enemies,
+Yorp messages, ship window and ending. New or changed:
+
+- **Items**: a pistol (tile > 305) leaves tile 276 behind, as in Episode 2. A
+  new game starts with the pogo stick and three shots.
+- **See-through foreground tiles** (intile -2, levels 6, 7 and 9; Keen 1 has
+  none). IDASM.ASM's DrawTile does (screen AND mask) OR (tile AND NOT mask) on
+  each plane, with the next tile as the mask. `mask_bcb` does it with two
+  blits, one AND (mode 4) and one OR (mode 3), from pages the converter
+  prepares. The AND page has $E0 in every pixel: a source of 0 never occurs,
+  and bit 4 of the opaque black (colour 16) is cleared.
+- **Animated tiles**: level 5 can show 110 at once and level 12 64 (the queue
+  held 64). It now holds 128 and draws 32 a frame; the frames between updates
+  carry on with it (`late_idle`), and an update keeps what is left
+  (`late_keep`).
+- **Early parts of M5 and M6**: title, menu, Mothership map with done marks,
+  status screen with the cities, the Elders' messages, high scores with cities
+  saved, saving. They work but have not had their own tests yet. A game over
+  should show the Earth exploding (M6).
+
+Test results, 16 levels x 1200 frames each from cartridge and from disk: 0
+state mismatches in 14,849 updates, 0 differences in 6,453 screens (199 with
+Keen behind see-through tiles), 51 doors, 62 deaths, 195 shots. Also passed:
+PAL, a cartridge starting in bank 127, randomly late interrupts, and a
+4K-bank core with random VRAM and an Ultimate 1MB (levels 5-9 and 12-16). The queued animated tiles
+can come within a scanline of the beam in the top row (harmless: one tile's
+animation frame); everything else is at least 30 lines ahead in level 12.
+
+Room left: 407 bytes of main program in the test build, 4.7K in the logic bank,
+4.5K in the map bank.
+
+Disk boot takes about 160 seconds at standard SIO speed.

@@ -13,7 +13,7 @@ VR_RPICS, VR_SOUNDS, VR_RPICS2 = 0x00A000, 0x00D200, 0x00F000
 RES_PICS = ['IDLOGO', 'HIGHSCOR', 'NAME', 'SCORE', 'GAMEOVER']   # small pictures always in VRAM
 RES_PICS2 = ['SAVED']                    # (no room after the others; Keen 1 had the windows here)
 SCREEN = 336 * 224                       # one full redraw
-MAP_MAX = 0xB000 - 0x8500                # main RAM for the current map
+MAP_MAX = 0xAE00 - 0x8500                # main RAM for the current map
 
 SPAWN = {1: 'Grunt', 2: 'Youth', 3: 'Elite', 4: 'Scrub', 5: 'Guard', 6: 'platform', 7: 'spark'}
 RAYS = {4: 'London', 6: 'Cairo', 7: 'Sydney', 9: 'New York', 11: 'Paris', 13: 'Rome', 15: 'Moscow',
