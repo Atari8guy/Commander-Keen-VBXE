@@ -1,0 +1,7 @@
+build3/
+build3t/
+build3nc/
+build/
+dist/
+__pycache__/
+*.pyc

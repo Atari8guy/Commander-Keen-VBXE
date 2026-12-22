@@ -1,0 +1,42 @@
+# Builds KeenBuilder.exe (the Windows point-and-click builder) on GitHub's
+# Windows machines. Run it from the Actions tab, or push a tag such as v1.0:
+# then the .exe is also attached to that release.
+name: KeenBuilder for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check MADS
+        run: tools\mads.exe | Select-Object -First 1
+        continue-on-error: true
+      - name: Build KeenBuilder.exe
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller --noconfirm tools/keenbuilder.spec
+      - name: Package
+        run: |
+          New-Item -ItemType Directory -Force KeenBuilder | Out-Null
+          Copy-Item dist\KeenBuilder.exe, MANUAL.md, COPYING, tools\MADS-LICENSE.txt KeenBuilder\
+          Compress-Archive -Path KeenBuilder\* -DestinationPath KeenBuilder-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeenBuilder-Windows
+          path: KeenBuilder-Windows.zip
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: KeenBuilder-Windows.zip
