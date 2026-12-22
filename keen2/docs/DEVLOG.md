@@ -171,3 +171,45 @@ in 7,480 screens (604 of them dark), 110 flips. All four bridges were also
 played by script; Keen crosses the one in level 5.
 
 Room left: 292 bytes of main program in the test build.
+
+## Milestone 3: platforms, Scrubs, Youths and Grunts
+
+`src/actors.inc` (logic bank, 1.6K) holds the think and contact routines from
+KEEN2ACT.C, KeenContact, RideObj and KeenFrozen. Info values 1, 2, 4 and 6 are
+spawned; Elites (3), Guards (5) and sparks (7) come in M4.
+
+- **Scrub**: the original has four walk routines a quarter turn apart. Here it
+  is one (`th_scrub`) with a direction and tables.
+- **Riding** (`ride`): a Scrub or platform under Keen carries him and sets
+  temp4, which makes KeenWalk treat the floor as plain and not start a fall.
+  Touched from the side it pushes him; from above it pushes him down.
+- **Platforms** never go to sleep off screen, as in the original.
+- **Youth**: stuns Keen for 400 tics, then 40 more to get up.
+- **Exit door**: Keen's contact is now cleared when he goes through
+  (PlayerCheckTiles does). The Keen 1 port's code leaves that out, so there an
+  enemy that touches Keen while he walks out could kill him (read in the
+  code, not tried).
+- **Bands** (msprite.inc): the blitter list used to erase everything first and
+  draw all sprites after that. With level 8's crowd the upper sprites came up
+  to 10 lines too late for the beam. The rows are now cut into bands that no
+  sprite crosses, and each band is finished before the next one down. No
+  sprite was late in the runs checked entry by entry; only queued animation
+  tiles still are at times, which is harmless.
+- **Catching up**: an update that takes longer than a frame used to lose that
+  frame's game time. One is only due every 2.5 frames, so the main loop now
+  adds the missed time back.
+
+The test records the input each update really used, waits for an unfinished
+update, warps Keen onto actors and prints the speed. `REFRESH=1` takes memory
+refresh off the CPU's time.
+
+Test results, 16 levels x 1200 frames from cartridge and from disk: 0 state
+mismatches in 15,606 updates and 0 differences in 5,148 screens, with 70
+kills, 22 stuns and 390 updates riding. Also passed: a 4K-bank core with
+random VRAM and an Ultimate 1MB (levels 2, 8, 12, 14, 15, 16), PAL (12) and
+randomly late interrupts (8). Speed is 92-100% in levels 8, 12 and 14, with
+deaths and restarts counted in.
+
+Room left: 57 bytes of main program in the test build, 2.7K in the logic bank.
+M4 needs some of the renderer's code (spr_prep and clip1 don't touch the VBXE
+window) moved to a bank first.

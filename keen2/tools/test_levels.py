@@ -27,6 +27,7 @@ from PIL import Image
 import ck2data as ck
 import mkimage as mk
 import keen2ref as kr
+import vbxesim
 from vbxesim import Machine
 
 KEEN, BUILD, MEDIA = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -116,6 +117,16 @@ from titlenav import through_title
 through_title(m, R)
 print('%s booted in %.1fs host, %d emulated frames' % (MEDIA, time.time() - t0, m.cycles // 29868))
 m.run_frames(10)
+
+
+INPUTS = []                            # the input every update really used
+m.on_watch = lambda: INPUTS.append((DIRS.get(m.ram[labels['CDIR0']] & 15), m.ram[labels['BTN1']], m.ram[labels['BTN2']]))
+m.watch = labels['GTICKS']
+
+
+def rstep(ref):
+    """the reference's next update, with the input the Atari's had"""
+    ref.step(*INPUTS.pop(0))
 
 
 def W(n, v, k=1):
@@ -260,8 +271,9 @@ def play(LV, game):
     ref = new_ref(LV, game)
     wait_idle()                            # no update half done
     lt = R('LTICKS', 2)
+    del INPUTS[:len(INPUTS) - lt]
     for _ in range(lt):
-        ref.step(None, 0)
+        rstep(ref)
     assert atari_state() == ref.state(), ('start differs', LV, atari_state(), ref.state())
     rng = random.Random(SEED * 100 + LV)
     targets = order(warp_targets(ref), rng) if WARP else []
@@ -278,6 +290,8 @@ def play(LV, game):
     scen = os.environ.get('SCEN')
     script = []
     flips0 = 0
+    sp_u = sp_f = 0
+    cyc0 = m.cycles
     for frame in range(FRAMES):
         if scen and frame == 30:
             pos, toks = scen.split(':')
@@ -288,7 +302,7 @@ def play(LV, game):
                 cd = m.ram[labels['CDIR0']]
                 used = (DIRS.get(cd & 15), m.ram[labels['BTN1']], m.ram[labels['BTN2']])
                 for _ in range((gnow - gt) & 0xFFFF):
-                    ref.step(*used)
+                    rstep(ref)
                     stats['updates'] += 1
                 gt = gnow
             if os.environ.get('SCENKEY'):          # the game's own W key does the Atari side
@@ -301,7 +315,7 @@ def play(LV, game):
                 m.run_frames(1)
                 wait_idle()
                 for _ in range((R('GTICKS', 2) - gt) & 0xFFFF):   # updates after the key
-                    ref.step(None, 0, 0)
+                    rstep(ref)
                     stats['updates'] += 1
                 gt = R('GTICKS', 2)
             else:
@@ -341,10 +355,19 @@ def play(LV, game):
                 cd = m.ram[labels['CDIR0']]
                 used = (DIRS.get(cd & 15), m.ram[labels['BTN1']], m.ram[labels['BTN2']])
                 for _ in range((gnow - gt) & 0xFFFF):
-                    ref.step(*used)
+                    rstep(ref)
                     stats['updates'] += 1
                 gt = gnow
-            x, y, tt = targets.pop()
+            live = [o for o in ref.objlist[1:] if o.obclass in range(kr.GRUNTOBJ, kr.VOLATILEOBJ)]
+            if live and rng.random() < 0.7:          # onto or next to an actor
+                kinds = sorted({o.obclass for o in live})
+                k = rng.choice(kinds)
+                o = rng.choice([o for o in live if o.obclass == k])
+                x = min(max((o.x >> 12) + rng.choice([-3, -1, 0, 0, 0, 1, 3]), 3), ref.lv.width - 4)
+                y = min(max((o.y >> 12) + rng.choice([0, 0, 1, 2]), 4), ref.lv.height - 3)
+                tt = 200 if rng.random() < 0.6 else 70
+            else:
+                x, y, tt = targets.pop()
             warp(ref, x, y)
             if tt >= 100 or rng.random() < 0.5:      # the T cheat on both sides
                 ref.game.pogo, ref.game.ammo = True, 100
@@ -378,6 +401,10 @@ def play(LV, game):
         started = snow != st
         new = R('LTICKS', 2) if started else 0
         old = gd - new
+        if not (m.ram[labels['VBILOCK']] or m.ram[labels['WINUP']] or started):
+            sp_f += (m.cycles - cyc0) / vbxesim.FRAME_CYCLES
+            sp_u += gd
+        cyc0 = m.cycles
         gt, st = gnow, snow
         if os.environ.get('DBG') and frame >= int(os.environ.get('DBGF', '0')):
             import copy
@@ -396,7 +423,7 @@ def play(LV, game):
                 print('  frame %d: atari kept going after the level ended on the reference' % frame)
                 break
             seen0 = {(o.obclass, o.think) for o in ref.objlist} | {('k', ref.think)}
-            ref.step(d, b, b2)
+            rstep(ref)
             stats['updates'] += 1
             stats['flips'] = stats.get('flips', 0) + (ref.flips != flips0)
             flips0 = ref.flips
@@ -404,6 +431,11 @@ def play(LV, game):
                 if p['type'] == kr.P_BRIDLE and not p.get('seen'):
                     p['seen'] = True
                     stats['bridges'] = stats.get('bridges', 0) + 1
+            if ref.temp4:
+                stats['riding'] = stats.get('riding', 0) + 1
+            if ref.think == kr.FROZEN and ('k', kr.FROZEN) not in seen0:
+                stats['stuns'] = stats.get('stuns', 0) + 1
+            stats['kills'] = stats.get('kills', 0) + sum(o.think == kr.DYING and o.temp1 == 0 for o in ref.objlist[1:])
             seen1 = {(o.obclass, o.think) for o in ref.objlist} | {('k', ref.think)}
             if ref.gone or ref.done:
                 ended = True
@@ -434,10 +466,23 @@ def play(LV, game):
                 targets = order(warp_targets(ref), rng)
                 next_warp = frame + 30
             for _ in range(new):
-                ref.step(d, b, b2)
+                rstep(ref)
                 stats['updates'] += 1
         if gd and not ended:
             quiet = 0 if quiet > -1000 or gd else quiet
+            wait_idle()                        # not in the middle of the next update
+            g2 = R('GTICKS', 2)
+            if R('STARTS') != st:
+                continue
+            for _ in range((g2 - gt) & 0xFFFF):
+                cd = m.ram[labels['CDIR0']]
+                rstep(ref)
+                stats['updates'] += 1
+                sp_u += 1
+                ended = ended or ref.gone or ref.done
+            gt = g2
+            if ended:
+                continue
             a, r = atari_state(), ref.state()
             if a != r and mism == 0 and os.environ.get('DBG'):
                 print('PREV A', prev_a)
@@ -524,6 +569,8 @@ def play(LV, game):
             Image.frombytes('RGB', (w, h), rgb).save(os.path.join(SHOTS, 'm3_L%d_%04d.png' % (LV, frame)))
     if os.environ.get('SHOWSTATS'): print(stats, 'winup', R('WINUP'), 'showmsg', R('SHOWMSG'), 'gticks', R('GTICKS', 2), 'kx', R('KX', 3) >> 12, 'ky', R('KY', 3) >> 12)
     if os.environ.get('WINSHOT') and R('WINUP'): Image.frombytes('RGB', m.render()[:2], m.render()[2]).save(os.environ['WINSHOT'])
+    # speed: updates against the time that passed, without the loading pauses
+    print('  speed %.1f%% (%d updates in %d running frames)' % (100.0 * sp_u / max(1e-9, sp_f * R('TICADD', 2) / 256 / 6), sp_u, sp_f))
     print('LEVEL%02d (%s): %d frames, %d state mismatches, %d screens, %d differ; score %d lives %d '
           'keys %d parts %d; VBI lists %d, beam margin %.1f, %d late, max %d bytes, drops %d'
           % (LV, MEDIA, FRAMES, mism, screens, scrbad, ref.game.score, ref.game.lives,

@@ -469,8 +469,10 @@ mb_x    jmp late_keep
 m3_after
         lda #0                      ; exit door (phase 0)
         jsr placed_draw
+        lda npl
+        beq ma_1                    ; (bands did it)
         jsr spr_fg
-        lda #1                      ; sinking doors (phase 1)
+ma_1    lda #1                      ; sinking doors (phase 1)
         jsr placed_draw
         jmp opl_save
 

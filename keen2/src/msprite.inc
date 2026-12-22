@@ -5,9 +5,25 @@
 ;  Each sprite is clipped at the buffer's four edges (336 x 224). The cells
 ;  under last frame's sprites are kept in world pixels, so they can be
 ;  erased whatever the origin did since.
+;
+;  Order in the list: the tile rows are cut into bands that no sprite, old or
+;  new, reaches across (bands), and each band is finished - erase, sprites,
+;  foreground - before the next one down. With many sprites the upper ones
+;  would otherwise be drawn after the beam has passed them.
 ; ===========================================================================
 MAXSPR  = 24
 BUF_H   = ROWS*16
+MINBAND = 3                 ; bands are at least this many rows
+
+OC0     = $BD30             ; last frame's sprites: their cells (row 0 = $FF: none)
+OC1     = OC0+MAXSPR
+OR0     = OC1+MAXSPR
+OR1     = OR0+MAXSPR
+SR0     = OR1+MAXSPR        ; this frame's: first row
+XROW    = SR0+MAXSPR        ; row r and the one above it are joined by a sprite
+        .if XROW+ROWS > SPAWN
+        .error 'sprite tables run into the spawn list'
+        .endif
 
 ; ---- clip every sprite for the origin (tx, ty) and mark the cover map ------
 spr_prep
@@ -23,6 +39,11 @@ spr_prep
         sta orgy
         lda m16+1
         sta orgy+1
+        ldx #ROWS-1
+        lda #0
+spp_x   sta XROW,x
+        dex
+        bpl spp_x
         ldx #0
 spp_l   cpx nspr
         bcc spp_1
@@ -86,10 +107,53 @@ spp_1   stx scur
         lda #1
         sta s_vis,x
         jsr spr_cells               ; cc0..cr1 for this sprite
+        lda cr0
+        sta SR0,x
+        jsr join
         jsr cover_rect
 spp_n   ldx scur
         inx
         jmp spp_l
+
+; rows cr0+1 .. cr1 belong with the row above them
+join    ldy cr1
+jn_l    cpy cr0
+        beq jn_x
+        lda #1
+        sta XROW,y
+        dey
+        bpl jn_l
+jn_x    rts
+
+; every band from the top: erase, sprites, foreground
+bands   jsr old_cells
+        jsr m3_before               ; (map tile copies only: safe before all bands)
+        lda #0
+        sta bhi
+bnd_l    lda bhi
+        sta blo
+        cmp #ROWS
+        bcs jn_x
+        clc
+        adc #MINBAND
+        ldx npl                     ; doors and exits: all in one, in the old order
+        beq bnd_1
+        lda #ROWS
+bnd_1    tax
+bnd_2    cpx #ROWS
+        bcs bnd_3
+        lda XROW,x
+        beq bnd_4
+        inx
+        bne bnd_2
+bnd_3    ldx #ROWS
+bnd_4    stx bhi
+        jsr old_erase
+        jsr spr_draw
+        lda npl
+        bne jn_x                    ; (m3_after draws the foreground)
+        jsr spr_fg
+        jmp bnd_l
 
 ; clip one axis: A/Y = start (signed 16), X = length, lim = buffer size.
 ; C=1 if any of it shows: c0 = first (16-bit), cn = length, cskip = cut off.
@@ -201,6 +265,11 @@ sd_l    cpx nspr
 sd_1    stx scur
         lda s_vis,x
         jeq sd_n
+        lda SR0,x                   ; in this band?
+        cmp blo
+        jcc sd_n
+        cmp bhi
+        jcs sd_n
         lda nbcb
         cmp #MAXBCB
         jcs sd_n
@@ -334,6 +403,11 @@ sf_l    cpx nspr
 sf_1    stx scur
         lda s_vis,x
         beq sf_n
+        lda SR0,x
+        cmp blo
+        bcc sf_n
+        cmp bhi
+        bcs sf_n
         jsr spr_cells
         lda cr0
         sta erow
@@ -416,7 +490,7 @@ mkpg    dta 0
 mkmode  dta 0
 
 ; ---- the cells under last frame's sprites (world pixels -> this origin) ------
-old_erase
+old_cells
         lda ftx
         jsr mul16
         lda m16
@@ -434,6 +508,8 @@ oe2_l   cpx nold
         bcc oe2_1
         rts
 oe2_1   stx scur
+        lda #$FF
+        sta OR0,x
         lda #<BUF_W
         sta lim
         lda #>BUF_W
@@ -500,7 +576,7 @@ oe2_1   stx scur
         lsr @
         lsr @
         lsr @
-        sta erow
+        sta cr0
         lda c0
         clc
         adc cn
@@ -511,22 +587,50 @@ oe2_1   stx scur
         lsr @
         lsr @
         sta cr1
-oe2_r   lda cc0
-        sta ecol
-oe2_c   jsr erase_bcb
-        lda ecol
-        cmp cc1
-        beq oe2_rn
-        inc ecol
-        jmp oe2_c
-oe2_rn  lda erow
-        cmp cr1
-        beq oe2_n
-        inc erow
-        jmp oe2_r
+        ldx scur
+        sta OR1,x
+        lda cr0
+        sta OR0,x
+        lda cc0
+        sta OC0,x
+        lda cc1
+        sta OC1,x
+        jsr join
 oe2_n   ldx scur
         inx
         jmp oe2_l
+
+; the old cells of this band
+old_erase
+        ldx #0
+oe3_l   cpx nold
+        bcs oe3_x
+        stx scur
+        lda OR0,x
+        cmp blo
+        bcc oe3_n
+        cmp bhi
+        bcs oe3_n
+        sta erow
+oe3_r   ldx scur
+        lda OC0,x
+        sta ecol
+oe3_c   jsr erase_bcb
+        ldx scur
+        lda ecol
+        cmp OC1,x
+        beq oe3_rn
+        inc ecol
+        bne oe3_c
+oe3_rn  lda erow
+        cmp OR1,x
+        beq oe3_n
+        inc erow
+        bne oe3_r
+oe3_n   ldx scur
+        inx
+        bne oe3_l
+oe3_x   rts
 
 ; ---- this frame's drawn rectangles become next frame's "old" ----------------
 old_save
@@ -561,6 +665,8 @@ os2_x   sty nold
         rts
 
 ; ---- RAM ----------------------------------------------------------------------
+blo     .ds 1               ; the band: rows blo .. bhi-1
+bhi     .ds 1
 nspr    .ds 1               ; sprites placed by the last update
 spx_lo  .ds MAXSPR          ; world pixel position
 spx_hi  .ds MAXSPR

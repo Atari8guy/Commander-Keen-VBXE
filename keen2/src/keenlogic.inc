@@ -692,7 +692,11 @@ tw_f1   lda lx
         jeq tw_f2
         inc lx
         jmp tw_f
-tw_f2   lda btn1
+tw_f2   lda temp4                   ; riding: a plain floor
+        beq tw_f3
+        lda #1
+        sta floor
+tw_f3   lda btn1
         jeq tw_1
         jsr jump_setup
 tw_1    lda floor
@@ -777,6 +781,8 @@ tw_7s   jsr gravity
         lda block
         and #BLOCK_DOWN
         jne tw_8
+        lda temp4                   ; (not when he rides)
+        bne tw_8
         lda #T_JUMP                ; walked off a ledge
         sta think
         lda #S_PLUMMET
@@ -806,8 +812,11 @@ tw_8c   lda #0
         sta think
 tw_9    jsr both_edge               ; both buttons: shoot
         jeq tw_x
-        jmp shoot_setup
-tw_x    rts
+        jsr shoot_setup
+tw_x    lda temp4
+        beq tw_xx
+        dec temp4
+tw_xx   rts
 
 ; ---- KeenStartJump --------------------------------------------------------------
 th_start

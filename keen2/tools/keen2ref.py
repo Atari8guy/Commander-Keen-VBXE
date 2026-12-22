@@ -6,17 +6,20 @@ It started as the Keen 1 port's keenref.py, without that episode's enemies.
 Milestone 1: Keen (walking, jumping, pogo, ray gun, death, exit), items, doors
 and keycards, hazards, the shots, and the screen with opaque (intile -1) and
 see-through (intile -2) foreground tiles.
-Milestone 2: switches, bridges and the light switch. No enemies or rays yet.
+Milestone 2: switches, bridges and the light switch.
+Milestone 3: Grunts, Youths, Scrubs, platforms, riding and the stun. No Elites,
+Guards or rays yet.
 """
 TICS = 6
 TG = 1 << 12          # TILEGLOBAL
 PG = 1 << 8           # PIXGLOBAL
 BLOCK_LEFT, BLOCK_DOWN, BLOCK_RIGHT, BLOCK_UP = 1, 2, 4, 8
 WALK, STARTJUMP, JUMP, DEAD, EXIT, SHOOT, POGOAIR, POGOGROUND, SHOT, SPLASH, DYING, DEADTHINK, \
-    NULLTHINK = range(13)
+    NULLTHINK, GWALK, GJUMP, GSTAND, YWALK, YJUMP, SCLEFT, SCDOWN, SCRIGHT, SCUP, SCFALL, PMOVE, PTURN, \
+    FROZEN = range(26)
 NOTHING, KEENOBJ, GRUNTOBJ, YOUTHOBJ, ELITEOBJ, SCRUBOBJ, GUARDOBJ, PLATFORMOBJ, SPARKOBJ, VOLATILEOBJ, \
     SHOTOBJ, ENEMYSHOTOBJ, SPLASHOBJ, DEADOBJ = range(14)
-C_NULL, C_KEEN, C_SHOT = range(3)
+C_NULL, C_KEEN, C_SHOT, C_GRUNT, C_YOUTH, C_SCRUB = range(6)
 P_NOTHING, P_DOOR, P_FLASH, P_BRCREATE, P_BRREMOVE, P_BRIDLE = range(6)
 
 
@@ -51,6 +54,9 @@ class Rnd:
 KEENSHOOTR, KEENSHOOTL = 20, 21
 KEENPOGOR1, KEENPOGOL1 = 24, 26
 KEENSHOT, SHOTSPLASHR, SHOTSPLASHL = 122, 124, 125
+KEENSICLE1, KEENMELT, YOUTHLEFT1 = 28, 31, 48
+GRUNTLEFT1, GRUNTRIGHT1, GRUNTSTAND1, GRUNTJUMPL, GRUNTDIE1 = 74, 78, 82, 84, 86
+SCRUBL1, PLATFORM1 = 102, 126
 MAXOBJ = 48
 OBFIELDS = ('obclass', 'active', 'x', 'y', 'xspeed', 'yspeed', 'xmove', 'ymove', 'think', 'contact',
             'shapenum', 'baseshape', 'temp1', 'temp2', 'temp3', 'temp4', 'left', 'right', 'top', 'bottom',
@@ -98,7 +104,7 @@ XL, YL, XH, YH = 1024, 256, 2816, 5888
 HITBOX = {}                 # shape -> (xl, yl, xh, yh) from EGAHEAD (load_hitboxes)
 
 
-def load_hitboxes(egahead, head, count=24):
+def load_hitboxes(egahead, head, count=134):
     """per-shape hitboxes from the sprite table (the dead shapes differ)"""
     import struct
     for k in range(count):
@@ -195,6 +201,8 @@ class Keen:
             x, y = i % W, i // W
             if v == 255:
                 k.x, k.y = x * TG, y * TG + 8 * PG
+            elif v in (1, 2, 4, 6):
+                self.spawn_actor(v, x, y)
         self.save(k)
         self.ctrl = (None, 0, 0)
         self.ctrl2 = (None, 0, 0)
@@ -389,7 +397,7 @@ class Keen:
     def walk(self, d, b1):
         tl, tr, tb = tile(self.left), tile(self.right), tile(self.bottom) + 1
         floor = 1
-        for x in range(tl, tr + 1):
+        for x in range(tl, tr + 1) if not self.temp4 else ():
             v = self.north(self.gettile(x, tb))
             if v > 1:
                 floor = v
@@ -430,7 +438,7 @@ class Keen:
         self.gravity()
         block = self.move()
         self.borders()
-        if not block & BLOCK_DOWN:
+        if not block & BLOCK_DOWN and not self.temp4:
             self.think = JUMP
             return
         if b1:
@@ -446,6 +454,8 @@ class Keen:
                 self.think = POGOGROUND      # BUG kept: baseshape not set
         if b1 and b2 and not p1 and not p2:
             self.shoot_setup()
+        if self.temp4:
+            self.temp4 -= 1
 
     def shoot_setup(self):
         self.think = SHOOT
@@ -574,8 +584,264 @@ class Keen:
             self.temp1 = 0
             self.splash_shape(self)
 
+    # ---------------------------------------------------------------- KEEN2ACT.C
+    def spawn_actor(self, v, x, y):
+        ob = self.find_free()
+        ob.x, ob.y = x * TG, y * TG
+        kx = self.objlist[0].x
+        if v == 1:
+            ob.obclass, ob.think, ob.contact, ob.health = GRUNTOBJ, GWALK, C_GRUNT, 1
+            ob.xspeed = -90 if ob.x > kx else 90
+            ob.shapenum = GRUNTSTAND1
+        elif v == 2:
+            ob.obclass, ob.think, ob.contact = YOUTHOBJ, YWALK, C_YOUTH
+            ob.xspeed = -250 if ob.x > kx else 250
+            ob.shapenum = YOUTHLEFT1
+        elif v == 4:
+            ob.obclass, ob.think, ob.contact = SCRUBOBJ, SCLEFT, C_SCRUB
+            ob.shapenum = SCRUBL1
+        elif v == 6:
+            ob.obclass, ob.think, ob.contact = PLATFORMOBJ, PMOVE, C_NULL
+            ob.y -= 4 * PG
+            ob.xspeed = 75
+            ob.shapenum = PLATFORM1
+
+    def grunt_walk(self, d, b1):
+        self.shapenum = (GRUNTRIGHT1 if self.xspeed > 0 else GRUNTLEFT1) + ((self.inttime >> 4) & 3)
+        if self.rnd() < TICS * 2 and self.lightson:
+            self.yspeed = -self.rndg(300)
+            self.think = GJUMP
+        elif self.rnd() < TICS * 2:
+            self.xspeed = {-90: -120, -120: -90, 90: 120, 120: 90}.get(self.xspeed, self.xspeed)
+        self.gravity()
+        block = self.move()
+        if block & BLOCK_RIGHT:
+            self.xspeed = -90
+        if block & BLOCK_LEFT:
+            self.xspeed = 90
+        if not block & BLOCK_DOWN:
+            self.think = GJUMP
+
+    def grunt_jump(self, d, b1):
+        self.shapenum = GRUNTJUMPL if self.xspeed > 0 else GRUNTJUMPL + 1
+        self.gravity()
+        block = self.move()
+        if block & BLOCK_DOWN:
+            self.think = GSTAND
+            self.temp1 = 0
+        if block & BLOCK_RIGHT:
+            self.xspeed = -90
+        if block & BLOCK_LEFT:
+            self.xspeed = 90
+
+    def grunt_stand(self, d, b1):
+        self.xspeed = 0
+        self.shapenum = ((self.inttime >> 5) & 3) + GRUNTSTAND1
+        self.temp1 += TICS
+        if self.temp1 >= 80:
+            self.xspeed = -90 if self.x > self.objlist[0].x else 90
+            self.think = GWALK
+        self.gravity()
+        self.move()
+
+    def youth_walk(self, d, b1):
+        self.shapenum = (YOUTHLEFT1 + 4 if self.xspeed > 0 else YOUTHLEFT1) + ((self.inttime >> 4) & 3)
+        if self.rnd() < TICS * 3:
+            self.yspeed = -self.rndg(400)
+            self.think = YJUMP
+        self.gravity()
+        block = self.move()
+        if not block & BLOCK_DOWN:
+            self.think = YJUMP
+        if block & BLOCK_RIGHT:
+            self.xspeed = -250
+        if block & BLOCK_LEFT:
+            self.xspeed = 250
+
+    def youth_jump(self, d, b1):
+        self.shapenum = YOUTHLEFT1 + 7 if self.xspeed > 0 else YOUTHLEFT1 + 3
+        self.gravity()
+        block = self.move()
+        if block & BLOCK_DOWN:
+            self.think = YWALK
+        if block & BLOCK_RIGHT:
+            self.xspeed = -250
+        if block & BLOCK_LEFT:
+            self.xspeed = 250
+
+    def scrub_left(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + SCRUBL1
+        self.xspeed, self.yspeed = -80, 80
+        if self.temp1 == 0:
+            self.ymove += 4 * PG
+        block = self.move()
+        if block & BLOCK_LEFT:
+            self.think, self.temp1 = SCUP, 0
+            return
+        if not block & BLOCK_DOWN:
+            if self.temp1:
+                self.think, self.temp1 = SCDOWN, 0
+                self.y += PG
+                return
+            self.think = SCFALL
+        if self.temp1 == 0:
+            self.temp1 = 1
+
+    def scrub_down(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + SCRUBL1 + 6
+        self.xspeed, self.yspeed = 80, 80
+        if self.temp1 == 0:
+            self.xmove += 4 * PG
+        block = self.move()
+        if block & BLOCK_DOWN:
+            self.think, self.temp1 = SCLEFT, 0
+            return
+        if not block & BLOCK_RIGHT:
+            if self.temp1:
+                self.think, self.temp1 = SCRIGHT, 0
+                self.x += PG
+                return
+            self.think = SCFALL
+        if self.temp1 == 0:
+            self.temp1 = 1
+
+    def scrub_right(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + SCRUBL1 + 4
+        self.xspeed, self.yspeed = 80, -80
+        if self.temp1 == 0:
+            self.ymove -= 4 * PG
+        block = self.move()
+        if block & BLOCK_RIGHT:
+            self.think, self.temp1 = SCDOWN, 0
+            return
+        if not block & BLOCK_UP:
+            if self.temp1:
+                self.think, self.temp1 = SCUP, 0
+                self.y -= PG
+                return
+            self.think = SCFALL
+        if self.temp1 == 0:
+            self.temp1 = 1
+
+    def scrub_up(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + SCRUBL1 + 2
+        self.xspeed, self.yspeed = -80, -80
+        if self.temp1 == 0:
+            self.xmove -= 4 * PG
+        block = self.move()
+        if block & BLOCK_UP:
+            self.think, self.temp1 = SCRIGHT, 0
+            return
+        if not block & BLOCK_LEFT:
+            if self.temp1:
+                self.think, self.temp1 = SCLEFT, 0
+                self.x -= PG
+                return
+            self.think = SCFALL
+        if self.temp1 == 0:
+            self.temp1 = 1
+
+    def scrub_fall(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + SCRUBL1
+        self.xspeed = 0
+        self.gravity()
+        if self.move() & BLOCK_DOWN:
+            self.think, self.temp1 = SCLEFT, 0
+
+    def platform_move(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + PLATFORM1
+        block = self.move()
+        if block & (BLOCK_LEFT | BLOCK_RIGHT):
+            self.temp2 = 75 if block & BLOCK_LEFT else -75
+            self.temp1 = self.xspeed = 0
+            self.think = PTURN
+
+    def platform_turn(self, d, b1):
+        self.temp1 += TICS
+        if self.temp1 > 75:
+            self.xspeed = self.temp2
+            self.think = PMOVE
+
+    def frozen(self, d, b1):
+        self.shapenum = ((self.inttime >> 5) & 1) + KEENSICLE1
+        self.temp1 -= TICS
+        if self.temp1 < 0:
+            self.shapenum = KEENMELT
+            if self.temp1 < -40:
+                self.think = WALK
+        if self.xspeed > 0:
+            self.accelerate_x(-3)
+            self.xspeed = max(self.xspeed, 0)
+        elif self.xspeed < 0:
+            self.accelerate_x(3)
+            self.xspeed = min(self.xspeed, 0)
+        self.gravity()
+        self.move()
+        self.borders()
+
+    def ride(self, ob, plat):
+        """RideObj"""
+        self.rides = getattr(self, 'rides', 0) + 1
+        self.load(ob)
+        xinto = plat.right - self.left + 1 if plat.x < self.x else self.right - plat.left + 1
+        if plat.y < self.y:
+            dymove = plat.ymove - self.ymove + 2
+            yinto = plat.bottom - self.top + 1
+        else:
+            dymove = self.ymove - plat.ymove + 2
+            yinto = self.bottom - plat.top + 1
+        self.xmove = self.ymove = 0
+        if dymove >= yinto:
+            if plat.y > self.y:
+                self.xmove = plat.xmove
+                self.ymove = -yinto - PG // 2
+                if self.think == JUMP:
+                    self.think = WALK
+                elif self.think == POGOAIR:
+                    self.think = POGOGROUND
+                    self.temp1 = 0
+                    self.temp2 = self.xspeed
+                    self.xspeed = 0
+                self.temp4 = 1
+                self.yspeed = plat.yspeed
+                if self.yspeed < 0:
+                    self.yspeed = -(-self.yspeed // 2)
+            else:
+                self.ymove = yinto
+                self.yspeed = max(self.yspeed, plat.yspeed)
+        elif plat.x > self.x:
+            self.xmove = -xinto
+            self.xspeed = min(self.xspeed, plat.xspeed)
+        else:
+            self.xmove = xinto
+            self.xspeed = max(self.xspeed, plat.xspeed)
+        self.clip()
+        self.x += self.xmove
+        self.y += self.ymove
+        self.hitbox()
+        self.save(ob)
+        if self.think not in (DEAD, EXIT):
+            self.scroll()
+
+    def keen_contact(self, ob, hit):
+        if hit.obclass in (SCRUBOBJ, PLATFORMOBJ):
+            self.ride(ob, hit)
+        elif hit.obclass == YOUTHOBJ:
+            if ob.think != FROZEN:
+                ob.think = FROZEN
+                ob.xspeed, ob.yspeed, ob.temp1 = hit.xspeed, hit.yspeed, 400
+        elif hit.obclass in (GRUNTOBJ, ELITEOBJ, GUARDOBJ, ENEMYSHOTOBJ):
+            self.hurt_keen()
+
     def contact_fn(self, ob, hit):
         if ob.contact == C_KEEN:
+            self.keen_contact(ob, hit)
+            return
+        if ob.contact in (C_GRUNT, C_YOUTH, C_SCRUB):
+            if hit.obclass in (SHOTOBJ, ENEMYSHOTOBJ):
+                ob.temp1, ob.temp2 = 0, 2
+                ob.shapenum = {C_GRUNT: GRUNTDIE1, C_YOUTH: YOUTHLEFT1 + 8, C_SCRUB: SCRUBL1 + 8}[ob.contact]
+                ob.contact, ob.think = C_NULL, DYING
             return
         if ob.contact == C_SHOT:
             if hit.obclass in (KEENOBJ, DEADOBJ):
@@ -825,6 +1091,7 @@ class Keen:
                 elif tt == 17:
                     if self.think == WALK:
                         self.think = EXIT
+                        self.contact = C_NULL
                         self.temp1, self.temp2 = x + 2, y
                 elif 18 <= tt <= 21:
                     g.keys[tt - 18] = True
@@ -845,14 +1112,16 @@ class Keen:
         self.ctrl = (d, b1, b2)
         thinks = (self.walk, self.startjump, self.jump, self.dead_think, self.exit_think, self.shoot,
                   self.pogo_air, self.pogo_ground, self.shot_think, self.shot_splash,
-                  self.dying, self.dead_obj, self.null)
+                  self.dying, self.dead_obj, self.null, self.grunt_walk, self.grunt_jump, self.grunt_stand,
+                  self.youth_walk, self.youth_jump, self.scrub_left, self.scrub_down, self.scrub_right,
+                  self.scrub_up, self.scrub_fall, self.platform_move, self.platform_turn, self.frozen)
         i = 0
         while i < len(self.objlist):              # objects spawned now run now
             ob = self.objlist[i]
             if ob.obclass != NOTHING:
                 self.load(ob)
                 if self.active:
-                    if i == 0 or not self.remove_inactive():
+                    if i == 0 or self.obclass == PLATFORMOBJ or not self.remove_inactive():
                         self.hitbox()
                         self.xmove = self.ymove = 0
                         thinks[self.think](d, b1)

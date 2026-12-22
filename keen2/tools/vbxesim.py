@@ -13,6 +13,8 @@ from py65.devices.mpu6502 import MPU
 FRAME_CYCLES = 29868          # NTSC: 1.79 MHz / 59.92 Hz (no ANTIC DMA)
 if os.environ.get('PAL') == '1':
     FRAME_CYCLES = 35568      # PAL: 312 lines x 114
+if os.environ.get('REFRESH') == '1':
+    FRAME_CYCLES -= FRAME_CYCLES // 114 * 9    # memory refresh: 9 cycles a line (for timing only)
 LINE_CYCLES = 114
 
 SETVBV, SYSVBV, CIOV, DSKINV, XITVBV = 0xE45C, 0xE45F, 0xE456, 0xE453, 0xE462
@@ -38,6 +40,7 @@ class Machine:
         self.blits = 0
         self.blit_bytes = 0
         self.blit_bcbs = 0
+        self.watch, self.on_watch = -1, None
         self.out = []
         self.blit_addr = None         # next BCB while the blitter runs
         self.blit_budget = 0.0
@@ -143,6 +146,8 @@ class Machine:
                 self[i] = x
             return
         v &= 0xFF
+        if a == self.watch:             # (tests: called when the game writes here)
+            self.on_watch()
         if 0x4000 <= a < 0x8000 or 0x9000 <= a < 0xA000:
             w = self._win(a)
             if w is not None:

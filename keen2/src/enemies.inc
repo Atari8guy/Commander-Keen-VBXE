@@ -40,7 +40,10 @@ sa_1    sta stype
         pha
         lda stype
         cmp #255
-        bne sa_n                    ; 1-7: Milestones 3 and 4
+        beq sa_k
+        jsr spawn_actor
+        jmp sa_n
+sa_k
         lda sptx                     ; Keen: objlist[0] x, y
         jsr tile24
         lda t24                     ; (table bytes are separate arrays)
@@ -228,10 +231,6 @@ do_1    jsr gravity
         jmp move_obon
 
 th_null rts
-
-; KeenContact: nothing to touch yet
-keen_contact
-        rts
 
 ; HurtKeen on objlist[0] itself (from a contact)
 hurt_keen0

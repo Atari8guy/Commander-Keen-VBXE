@@ -551,9 +551,7 @@ list_start
         rts
 
 ; tiles under Keen's old position, then Keen at the new one
-tu_body jsr old_erase               ; under last frame's sprites
-        jsr m3_before               ; old placed tiles, changed cells, animation
-        jsr spr_draw                ; every sprite, Keen last
+tu_body jsr bands                   ; changed cells, animation, sprites
         jmp m3_after                ; exit door, foreground, sinking doors
 
 ; finish the list: the VBI starts it after moving the overlay
@@ -903,6 +901,11 @@ nalist  .ds 1
 ai      .ds 1
 aj      .ds 1
 stype   .ds 1               ; spawn_all
+sdir    .ds 1               ; th_scrub: 0 left, 1 down, 2 right, 3 up
+ctmp    .ds 1               ; actor_contact
+rdp     .ds 1               ; ride: the object's slot, dymove, yinto
+rdd     .ds 2
+rdi     .ds 2
 sptx    .ds 1
 spty    .ds 1
 ra_lo   .ds 17              ; Rnd state

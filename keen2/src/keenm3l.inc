@@ -382,6 +382,8 @@ co_7    cmp #17
         bne co_x
         lda #T_EXIT
         sta think
+        lda #C_NULL                 ; nothing can touch him now
+        sta contact
         lda ctx
         clc
         adc #2

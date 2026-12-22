@@ -84,8 +84,11 @@ lo_l    stx cur
         lda OB_ACT,x
         jeq lo_in                   ; inactive: checked from the table
         jsr ob_loadt
-        lda cur                     ; Keen always runs
+        lda cur                     ; Keen always runs, and so do platforms
         jeq lo_run
+        lda obclass
+        cmp #CL_PLATFORM
+        beq lo_run
         jsr rem_inactive
         jcs lo_sv
 lo_run  jsr run_think
@@ -181,6 +184,9 @@ think_go
 thk_tab dta a(th_walk-1), a(th_start-1), a(th_jump-1), a(th_dead-1), a(th_exit-1)
         dta a(th_shoot-1), a(th_pogoa-1), a(th_pogog-1), a(th_shot-1), a(th_splash-1)
         dta a(th_dying-1), a(th_deadobj-1), a(th_null-1)
+        dta a(th_gwalk-1), a(th_gjump-1), a(th_gstand-1), a(th_ywalk-1), a(th_yjump-1)
+        dta a(th_scrub-1), a(th_scrub-1), a(th_scrub-1), a(th_scrub-1), a(th_scfall-1)
+        dta a(th_pmove-1), a(th_pturn-1), a(th_frozen-1)
 
 ; txs, tys = signed tile of slot X's x, y (without loading it)
 tile_xy_tab
@@ -508,7 +514,10 @@ do_contact
         cmp #C_KEEN
         bne dc_1
         jmp keen_contact
-dc_1    rts                         ; C_NULL (enemies: from M3 on)
+dc_1    cmp #C_NULL
+        beq dc_x
+        jmp actor_contact
+dc_x    rts
 
 ; ShotContact: splash on anything but Keen and the dead
 shot_contact

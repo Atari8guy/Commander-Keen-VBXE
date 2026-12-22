@@ -657,11 +657,22 @@ wait    lda RTCLOK+2
         sec
         sbc #1
         beq on_time
+        cmp #3                      ; (after loading: no catching up)
+        bcs wt_2
+        tax                         ; the missed frames' game time isn't lost
+wt_1    lda ticacc
         clc
-        adc drops
-        sta drops
-        bcc on_time
+        adc ticadd
+        sta ticacc
+        lda ticacc+1
+        adc ticadd+1
+        sta ticacc+1
+        inc drops
+        bne wt_3
         inc drops+1
+wt_3    dex
+        bne wt_1
+wt_2
 on_time
         jsr keys
         jsr game_frame
@@ -1385,7 +1396,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M2',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M3',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128
@@ -1462,6 +1473,7 @@ lv_setup
         icl 'keenm3l.inc'
         icl 'objects.inc'
         icl 'enemies.inc'
+        icl 'actors.inc'
         icl '../build/hitbox.inc'
 bank_end
         .if bank_end > OB
