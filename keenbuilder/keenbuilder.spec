@@ -14,12 +14,12 @@ import sys
 
 root = os.path.abspath('.')
 datas, std = [], set()
-for ep in ('', 'keen2'):
+for ep in ('keen1', 'keen2'):
     for d in ('src', 'tools'):
         folder = os.path.join(root, ep, d)
         for f in sorted(os.listdir(folder)):
             p = os.path.join(folder, f)
-            if os.path.isfile(p) and f != 'mads.exe' and not f.endswith('.pyc'):
+            if os.path.isfile(p) and not f.endswith('.pyc'):
                 datas.append((p, os.path.join(ep, d)))
     for f in ('build', 'mkimage', 'ck1data', 'ck1vbxe', 'ck2data', 'keenref', 'keen2ref', 'unlzexe', 'genobj'):
         p = os.path.join(root, ep, 'tools', f + '.py')

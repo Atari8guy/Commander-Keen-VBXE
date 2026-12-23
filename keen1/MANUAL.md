@@ -125,7 +125,7 @@ cartridge version saves into the cartridge's flash.
   game logic of this port follows it closely.
 - **Atari port** by Atari8guy, with the code written by Claude (Anthropic): AI-coded.
 - The port's own code is free software under the GNU General Public License
-  version 2 or later; see `COPYING`.
+  version 2 or later; see `COPYING` in the main folder.
 
 Commander Keen is a trademark of id Software. This is an unofficial fan port,
 not made or endorsed by id Software or Apogee.

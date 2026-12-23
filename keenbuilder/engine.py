@@ -1,6 +1,6 @@
 """engine.py - what KeenBuilder does, without the window: finds the Commander
 Keen episodes in a folder or zip, and builds the Atari images of each with that
-episode's own converter (tools/build.py, keen2/tools/build.py).
+episode's own converter (keen1/tools/build.py, keen2/tools/build.py).
 
     python keenbuilder/engine.py <Keen folder or zip> <output folder> [--test]
 
@@ -25,11 +25,11 @@ class Episode:
         self.name = 'Commander Keen %d' % number
 
     def path(self, root=ROOT):
-        return os.path.join(root, self.folder) if self.folder else root
+        return os.path.join(root, self.folder)
 
 
 EPISODES = [
-    Episode(1, 'Marooned on Mars', '', 'the shareware episode, or the GOG edition'),
+    Episode(1, 'Marooned on Mars', 'keen1', 'the shareware episode, or the GOG edition'),
     Episode(2, 'The Earth Explodes', 'keen2', 'sold, never shareware: the GOG edition works'),
 ]
 

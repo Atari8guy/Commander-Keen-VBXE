@@ -30,7 +30,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force KeenBuilder | Out-Null
           Copy-Item dist\KeenBuilder.exe, COPYING, tools\MADS-LICENSE.txt KeenBuilder\
-          Copy-Item MANUAL.md KeenBuilder\MANUAL-Keen1.md
+          Copy-Item keen1\MANUAL.md KeenBuilder\MANUAL-Keen1.md
           Copy-Item keen2\MANUAL.md KeenBuilder\MANUAL-Keen2.md
           Compress-Archive -Path KeenBuilder\* -DestinationPath KeenBuilder-Windows.zip
       - uses: actions/upload-artifact@v4

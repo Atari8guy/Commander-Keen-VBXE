@@ -99,7 +99,7 @@ def find_mads(root=ROOT):
     if getattr(sys, 'frozen', False):
         cands.append(os.path.join(getattr(sys, '_MEIPASS', ''), exe))
         cands.append(os.path.join(os.path.dirname(sys.executable), exe))
-    cands += [os.path.join(root, 'tools', exe), shutil.which('mads'), shutil.which('mads.exe')]
+    cands += [os.path.join(root, 'tools', exe), os.path.join(os.path.dirname(root), 'tools', exe), shutil.which('mads'), shutil.which('mads.exe')]
     for c in cands:
         if c and os.path.isfile(c):
             return c
