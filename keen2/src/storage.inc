@@ -187,6 +187,7 @@ xbase   dta a(0)                ; the first page cached
 xpg     dta a(0)                ; scratch: the page relative to xbase
 xslot   dta 0
 xpb     dta 0
+xskip   dta 0
 
 ; find the banks: ATR only, before the game's own banks are loaded
 xdetect lda sdev
@@ -317,7 +318,10 @@ xc_unm  lda pb_main
         jmp bank0
 
 ; the page from the cache -> PAGEBUF: C=0 found, C=1 read the disk
-xc_find jsr xc_calc
+xc_find lda xskip                   ; (a bad load: from the disk again)
+        cmp #1
+        beq xf_x
+        jsr xc_calc
         bcs xf_x
         jsr xc_map
         ldx xslot

@@ -300,3 +300,31 @@ wrong on the real machine is not known yet.
 - Numbers above 16 are never entered (all builds).
 - Fixed: `showmsg` ($0801) was not cleared, so a cartridge start with junk
   there opened an empty message window in the first level.
+
+M5 confirmed on the real machine: after the one bad start above, a power cycle
+and ten cold starts of M5a from the real AtariMax were fine, saves too. So the
+data on the cartridge was right, and one load went wrong; the cause was not
+found.
+
+## Milestone 6: sound and presentation
+
+- **Load check**: the converter puts the 16-bit sum of each level's data in
+  its header (bytes 44-45). After a level or map is loaded into VRAM the sum is
+  checked, and a wrong one is loaded again, up to 8 times, past the extended
+  RAM cache. It adds 4-7 frames to a load. The I window counts bad loads
+  (REREAD). It doesn't cover the program, tiles or pictures, nor damage later.
+- **Endings** (`fin.inc`, map bank), scripts like Keen 1's: `fin_boom`
+  (TheEarthExplodes: after a ray switch, and when no Keens are left) and
+  `fin_good` (DoFinale: all eight cities). New commands: PATH (a flight from a
+  table), BOOM (60 pictures, up to 21 sprites), FULL (RF_ForceRefresh), CLR
+  (EraseWin). Esc leaves a flight. Sprite 132 (the ship) needs `cmp #$FF`,
+  not `bmi`, for "no sprite". Fades are left out, as in Keen 1.
+- **End text**: with a note that the 1990 ordering details are out of date.
+- Quitting with Esc goes to the high scores without the explosion.
+- Test keys: X the Earth explodes, E the happy end.
+
+Test results: every picture of the flights and the Vorticon ship is exact
+(121, 21 and 119 steps), and 45 of the explosion's 60 were caught and exact.
+`tools/test_snd.py`: all 42 sounds match KEEN2.EXE tick by tick. Bad data once,
+always, and in the RAM cache: found and re-read. Levels 4, 9, 12 and 15 and the
+map were run again without differences.

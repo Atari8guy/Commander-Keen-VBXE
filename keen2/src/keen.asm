@@ -865,7 +865,15 @@ k_6b    cmp #$0D                    ; I: check the map's hidden data
         bne k_x
         jsr dg_now
         jmp dg_show
-k_6c    ldx #9                      ; 1-9, 0
+k_6c    cmp #$16                    ; X: the Earth explodes
+        bne k_6d
+        jmp fin_boomst
+k_6d    cmp #$2A                    ; E: the happy end, with all eight cities
+        bne k_6e
+        lda #$FF
+        sta parts
+        jmp fin_start
+k_6e    ldx #9                      ; 1-9, 0
 k_4     cmp keytab,x
         beq k_lv
         dex
@@ -1118,7 +1126,19 @@ load_level
         lda toc+65,x
         sta spg+1
         lda toc+66,x
-lm_go   sta npg
+lm_go   sta lnpg
+        lda spg
+        sta lspg
+        lda spg+1
+        sta lspg+1
+        lda #8                      ; tries
+        sta ltry
+lm_try  lda lspg
+        sta spg
+        lda lspg+1
+        sta spg+1
+        lda lnpg
+        sta npg
         lda #0
         sta npg+1
         lda #<(VR_LEVEL>>8)
@@ -1126,7 +1146,72 @@ lm_go   sta npg
         lda #>(VR_LEVEL>>8)
         sta vpg+1
         jsr load_pages
+        jsr lm_sum                  ; as the converter wrote it?
+        beq lm_ok
+        inc lbad
+        lda #1                      ; no: read it again, not from the RAM cache
+        sta xskip
+        dec ltry
+        bne lm_try
+lm_ok   lda #0
+        sta xskip
         jmp start_level
+lnpg    dta 0
+lspg    dta a(0)
+ltry    dta 0
+lbad    dta 0                       ; bad loads since the start (I key)
+
+; the level data in VRAM: Z=1 if the sum of its bytes, without header bytes
+; 44 and 45, is the word stored there
+lm_sum  lda #<VR_LEVEL
+        sta va
+        lda #>VR_LEVEL
+        sta va+1
+        lda #^VR_LEVEL
+        sta va+2
+        jsr vwin
+        lda #<WIN
+        sta src
+        lda #>WIN
+        sta src+1
+        ldx lnpg
+        jsr msum
+        ldx #1
+lm_s1   lda num
+        sec
+        sbc WIN+44,x
+        sta num
+        bcs lm_s2
+        dec num+1
+lm_s2   dex
+        bpl lm_s1
+        lda num
+        eor WIN+44
+        sta num
+        lda num+1
+        eor WIN+45
+        ora num
+        pha
+        jsr bank0
+        pla
+        rts
+
+; X pages at src -> num (16-bit sum)
+msum    ldy #0
+        sty num
+        sty num+1
+ms_l    lda (src),y
+        clc
+        adc num
+        sta num
+        bcc ms_1
+        inc num+1
+ms_1    iny
+        bne ms_l
+        inc src+1
+        dex
+        bne ms_l
+        rts
 
 ; the world map (TOC +132), then start it like a level
 load_map
@@ -1428,7 +1513,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE M5a',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M6',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128

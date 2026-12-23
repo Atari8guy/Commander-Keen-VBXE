@@ -6,24 +6,6 @@
 ; ===========================================================================
 DG_INFO = 5376                  ; the plane's place after the map (lvtab+17/18)
 
-; src: 20 pages -> num (16 bit)
-msum    ldx #20
-        ldy #0
-        sty num
-        sty num+1
-ms_l    lda (src),y
-        clc
-        adc num
-        sta num
-        bcc ms_1
-        inc num+1
-ms_1    iny
-        bne ms_l
-        inc src+1
-        dex
-        bne ms_l
-        rts
-
 ; the plane in VRAM / in RAM -> dgw+X
 dg_vr   stx dgx
         lda #<(VR_LEVEL+$1000+DG_INFO)
@@ -37,6 +19,7 @@ dg_vr   stx dgx
         sta src
         lda dst+1
         sta src+1
+        ldx #20
         jsr msum
         jsr bank0
         jmp dg_st
@@ -45,6 +28,7 @@ dg_ram  stx dgx
         sta src
         lda #>(MAP+DG_INFO)
         sta src+1
+        ldx #20
         jsr msum
 dg_st   ldx dgx
         lda num

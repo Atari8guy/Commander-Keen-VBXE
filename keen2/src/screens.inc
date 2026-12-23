@@ -63,13 +63,22 @@ check_high
         jmp far_call1
 
 ; ---- the ending (DoFinale): the script runs in bank 1 (fin.inc) ----------------
+fin_boomst                          ; X = 1: TheEarthExplodes
+        ldx #1
+        dta $2C                     ; (bit abs: skips the ldx #0)
 fin_start
+        ldx #0                      ; X = 0: DoFinale
+        stx finsel
+        lda #1                      ; (never dark)
+        sta lightson
         ldx #<fin_init
         ldy #>fin_init
         jsr far_call1
         lda #3
         sta mapmode
         rts
+
+finsel  dta 0
 
 ; what the script asked for: 1 the world map, 2 space, 3 the picture, 4 the end
 fin_req lda freq
@@ -93,7 +102,7 @@ sfr_ld   lda #17
         sta spg+1
         lda toc+134,x
         jmp lm_go
-sfr_pic  lda #1                      ; FINALE.CK1: the top half, then the bottom
+sfr_pic  lda #1                      ; FINALE.CK2: the top half, then the bottom
         jsr load_pics
         jsr wopen
         lda #PN_FINALE1

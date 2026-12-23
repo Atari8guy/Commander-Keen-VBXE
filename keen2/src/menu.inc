@@ -582,7 +582,9 @@ naq_n    jsr wrelease
 naq_y    lda #0
         sta winup
         jmp game_end
-naq_x    rts
+naq_x    ldx #<fin_esc               ; leaves a flight
+        ldy #>fin_esc
+        jmp far_call1
 
 ; "Disk error" window
 disk_err

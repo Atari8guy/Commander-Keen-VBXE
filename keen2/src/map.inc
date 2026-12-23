@@ -882,15 +882,15 @@ dgt_t   dta c'MAP CHECK  WANT ',$81,$80,10
         dta c'GATE ',$8C,c'  ROW ',$8E,$8D,10
         dta c'KEEN X',$8F,c' Y',$90,c' = ',$91,10
         dta c'OPENS ',$92,c'  DONE ',$93,$94,$95,10
-        dta c'MODE ',$97,c'  TEST ',$98,10
+        dta c'MODE ',$97,c'  REREAD ',$98,10
         dta c'CART ',$99,c'  4K ',$9A,10
         dta c'PORT ',$9B,c'  XRAM ',$9C,0
 dgt_lo  dta <(lvtab+40),<(lvtab+41),<dgw,<(dgw+1),<(dgw+2),<(dgw+3),<(dgw+4),<(dgw+5),<(dgw+6),<(dgw+7),<(dgw+8),<(dgw+9)
         dta <dg_gate,<dg_row,<(dg_row+1),<dg_kx,<dg_ky,<dg_kc,<menter,<leveldone,<(leveldone+1),<(leveldone+2),<(leveldone+3)
-        dta <mapmode,<direct,<sdev,<mb4k,<dg_pb,<ncache
+        dta <mapmode,<lbad,<sdev,<mb4k,<dg_pb,<ncache
 dgt_hi  dta >(lvtab+40),>(lvtab+41),>dgw,>(dgw+1),>(dgw+2),>(dgw+3),>(dgw+4),>(dgw+5),>(dgw+6),>(dgw+7),>(dgw+8),>(dgw+9)
         dta >dg_gate,>dg_row,>(dg_row+1),>dg_kx,>dg_ky,>dg_kc,>menter,>leveldone,>(leveldone+1),>(leveldone+2),>(leveldone+3)
-        dta >mapmode,>direct,>sdev,>mb4k,>dg_pb,>ncache
+        dta >mapmode,>lbad,>sdev,>mb4k,>dg_pb,>ncache
 dg_kx   dta 0
 dg_ky   dta 0
 dg_kc   dta 0

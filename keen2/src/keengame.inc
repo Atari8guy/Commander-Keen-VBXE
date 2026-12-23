@@ -227,7 +227,7 @@ gf_1    lda fnoren                  ; the ending: a window or picture is up
 gf_x    clc
         rts
 ; a Tantalus switch was flipped: the screen shakes, "Oops.", GAME OVER
-; (TheEarthExplodes: Milestone 6)
+; after TheEarthExplodes
 doom_seq
         ldx #1
 ds_o    lda ox3+1,x
@@ -257,7 +257,7 @@ ds_w    jsr wframe
         dec wq
         bne ds_w
         jsr wclose
-        jsr game_end
+        jsr fin_boomst              ; TheEarthExplodes
         clc
         rts
 gf_idle jsr late_idle

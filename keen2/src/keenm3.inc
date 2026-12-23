@@ -117,13 +117,14 @@ level_over
         lda parts                   ; all eight cities: the ending (DoFinale)
         cmp #$FF
         jne load_map
-        jmp game_end                ; (Milestone 6: fin_start, the ending, first)
+        jmp fin_start
 lo_md   lda parts0                  ; died: lose this level's city
         sta parts
         lda #1                      ; the map shows the Keens left
         sta showlv
         dec lives
         bpl lo_m2
+        jmp fin_boomst              ; no Keens left: TheEarthExplodes
 game_end
         lda #1                      ; the GAME OVER screens are never dark
         sta lightson
