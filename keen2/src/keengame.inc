@@ -121,7 +121,10 @@ game_frame
         lda #0
         sta showlv
         jsr show_lives
-gf_s
+gf_s    lda lfail                   ; bad data that stays bad
+        beq gf_s0
+        jsr bad_data
+gf_s0
         .ifdef TESTKEYS
         lda dgbad                   ; the map didn't load right
         beq gf_s1

@@ -15,8 +15,8 @@ in any letter case). The result, in build/ (build_t/ with --test):
 --force  builds from files that don't match v1.31 (not supported)
 
 Needs Python 3 and the MADS assembler (mads on the PATH, in tools/, or
-MADS=<path>). On Windows, KeenBuilder (tools/keenbuilder.pyw) does the same
-with a window.
+MADS=<path>). On Windows, KeenBuilder (../keenbuilder) does the same with a
+window, for Episodes 1 and 2.
 """
 import io, os, shutil, subprocess, sys, tempfile
 from contextlib import redirect_stdout

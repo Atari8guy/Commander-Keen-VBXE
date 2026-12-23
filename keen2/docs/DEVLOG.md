@@ -328,3 +328,26 @@ Test results: every picture of the flights and the Vorticon ship is exact
 `tools/test_snd.py`: all 42 sounds match KEEN2.EXE tick by tick. Bad data once,
 always, and in the RAM cache: found and re-read. Levels 4, 9, 12 and 15 and the
 map were run again without differences.
+
+Both endings confirmed on the real machine and in Altirra.
+
+## Milestone 7: release 1.0
+
+- **Test keys only in test builds** (`--test`; the loading text then says TEST).
+  In the release build all 59 other key codes were tried on the map and in a
+  level: nothing happens.
+- **Bad data that stays bad** (eight tries): a window says so, after the Keens
+  Left window, and the game goes on.
+- **KeenBuilder 2.0** (`keenbuilder/`) replaces Keen 1's `tools/keenbuilder.pyw`
+  and builds both episodes. `engine.py` looks for each episode in the chosen
+  folder or zip and runs that episode's own converter, untouched, in a scratch
+  copy. The two converters share module names, so the engine loads one set at a
+  time, and the .exe carries them as plain files instead of frozen modules.
+  Output is byte-identical to `tools/build.py` and `keen2/tools/build.py`, from
+  the script and from a PyInstaller one-file app (Linux). Not run on Windows
+  yet. The assembler used here is the Linux build of the same MADS, 2.1.7.
+- **PAL**: levels 1, 5, 8, 13, 14, 16, both endings and the map exact in the
+  simulator, at 98.4-100.1% speed.
+- Release build on the map, disk and cartridge, with junk in RAM, PAL and an
+  Ultimate 1MB: 4 runs, 5,188 updates, 1,745 screens, no differences.
+- Levels 2, 7, 11 and 15 on NTSC: no differences.

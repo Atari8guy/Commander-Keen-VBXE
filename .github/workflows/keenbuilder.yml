@@ -1,12 +1,12 @@
 # Builds KeenBuilder.exe (the Windows point-and-click builder) on GitHub's
-# Windows machines. Run it from the Actions tab, or push a tag such as v1.0:
+# Windows machines. Run it from the Actions tab, or push a tag such as v1.0 or keen2-v1.0:
 # then the .exe is also attached to that release.
 name: KeenBuilder for Windows
 
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v*', 'keen2-v*']
 
 permissions:
   contents: write
@@ -25,11 +25,13 @@ jobs:
       - name: Build KeenBuilder.exe
         run: |
           python -m pip install pyinstaller
-          python -m PyInstaller --noconfirm tools/keenbuilder.spec
+          python -m PyInstaller --noconfirm keenbuilder/keenbuilder.spec
       - name: Package
         run: |
           New-Item -ItemType Directory -Force KeenBuilder | Out-Null
-          Copy-Item dist\KeenBuilder.exe, MANUAL.md, COPYING, tools\MADS-LICENSE.txt KeenBuilder\
+          Copy-Item dist\KeenBuilder.exe, COPYING, tools\MADS-LICENSE.txt KeenBuilder\
+          Copy-Item MANUAL.md KeenBuilder\MANUAL-Keen1.md
+          Copy-Item keen2\MANUAL.md KeenBuilder\MANUAL-Keen2.md
           Compress-Archive -Path KeenBuilder\* -DestinationPath KeenBuilder-Windows.zip
       - uses: actions/upload-artifact@v4
         with:

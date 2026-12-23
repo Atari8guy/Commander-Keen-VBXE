@@ -1153,12 +1153,15 @@ lm_try  lda lspg
         sta xskip
         dec ltry
         bne lm_try
+        lda #1                      ; never right: say so (game_frame)
+        sta lfail
 lm_ok   lda #0
         sta xskip
         jmp start_level
 lnpg    dta 0
 lspg    dta a(0)
 ltry    dta 0
+lfail   dta 0                       ; the data stayed bad
 lbad    dta 0                       ; bad loads since the start (I key)
 
 ; the level data in VRAM: Z=1 if the sum of its bytes, without header bytes
@@ -1513,7 +1516,11 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M6',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  v1.0'
+        .ifdef TESTKEYS
+        dta c' TEST'
+        .endif
+        dta $9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128

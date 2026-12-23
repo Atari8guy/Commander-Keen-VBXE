@@ -586,6 +586,19 @@ naq_x    ldx #<fin_esc               ; leaves a flight
         ldy #>fin_esc
         jmp far_call1
 
+; the level data could not be read right in eight tries
+bad_data
+        lda #0
+        sta lfail
+        jsr wopen
+        lda #22
+        ldy #3
+        jsr wexp
+        lda #37
+        jsr wtext
+        jsr wack
+        jmp wclose
+
 ; "Disk error" window
 disk_err
         jsr wopen
