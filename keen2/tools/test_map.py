@@ -239,6 +239,10 @@ while frame < FRAMES:
     run(1)
     entered = replay() if R('GTICKS', 2) != gt else None
     if entered or R('MAPMODE') != 1:               # ---- into a level
+        for _ in range(60):                        # (test builds check the map's data first)
+            if R('MAPMODE') != 1 or R('WINUP'):
+                break
+            run(1)
         lv = R('LEVEL')
         if lv + 1 != entered or game.done[lv]:
             bad('atari level %d, reference %s' % (lv + 1, entered))

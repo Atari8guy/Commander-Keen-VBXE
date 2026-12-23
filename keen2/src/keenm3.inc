@@ -75,6 +75,8 @@ ng_l    sta leveldone,x
         sta nextex+1
         lda #4
         sta lives
+        lda #0                      ; (junk in this byte at power-on)
+        sta showmsg
         lda #1                      ; a new game shows the Keens left
         sta showlv
         rts

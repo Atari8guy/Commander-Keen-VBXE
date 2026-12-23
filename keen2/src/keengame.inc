@@ -121,7 +121,15 @@ game_frame
         lda #0
         sta showlv
         jsr show_lives
-gf_s    jsr snd_svc                 ; a sound asked for: start it
+gf_s
+        .ifdef TESTKEYS
+        lda dgbad                   ; the map didn't load right
+        beq gf_s1
+        jsr dg_now
+        jsr dg_show
+gf_s1
+        .endif
+        jsr snd_svc                 ; a sound asked for: start it
         jsr read_ctrl               ; controls, sampled every frame
         lda ticacc
         clc
@@ -169,13 +177,21 @@ gf_c
         bne gf_0
         inc gticks+1
 gf_0    lda mapmode
-        beq gf_lv
+        jeq gf_lv
         lda menter                  ; the world map: into a level?
-        beq gf_1
+        jeq gf_1
         tax
         dex
+        cpx #16                     ; (never the map itself as a level)
+        jcs gf_bad
         lda leveldone,x
-        bne gf_1                    ; done already: nothing happens
+        jne gf_1                    ; done already: nothing happens
+        .ifdef TESTKEYS
+        jsr dg_now                  ; the hidden plane changed? show it
+        jcs gf_bad
+        ldx menter
+        dex
+        .endif
         stx menter
         lda #S_WLDENTER
         jsr play_snd
@@ -190,9 +206,15 @@ gf_0    lda mapmode
         jsr load_level
         clc
         rts
+gf_bad
+        .ifdef TESTKEYS
+        jsr dg_now
+        jsr dg_show
+        .endif
+        jmp gf_1
 gf_lv   lda gone
         ora done
-        beq gf_1
+        jeq gf_1
         jsr level_over              ; died or got through: next start
         clc
         rts

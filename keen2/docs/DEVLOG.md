@@ -284,3 +284,19 @@ sector with every save intact, a cartridge that can't be written, a missing
 disk, both gates and both Elder messages.
 A short level run after the change (levels 1, 5, 8, 10, 13, 16, half from disk)
 was exact too: 954 updates, 366 screens.
+
+### M5a: the map's hidden plane on real hardware (open)
+
+On the real machine Keen walked through level 1's gate, and pressing fire left
+the map on screen with level controls. In Altirra and vbxesim M5 is fine, also
+with junk in RAM at power-on (new: RANDRAM=seed). Forcing a wrong number (17)
+into the info plane gives the same picture: toc[64 + 4*(n-1)] is then an entry
+with no pages, so the map in VRAM starts as a level. Why the plane would be
+wrong on the real machine is not known yet.
+
+- `mapdiag.inc` (test builds): sums of the plane in VRAM and RAM at load, after
+  set-up and now, against the converter's sum (header +40). Key I shows them;
+  the window comes by itself if one is wrong.
+- Numbers above 16 are never entered (all builds).
+- Fixed: `showmsg` ($0801) was not cleared, so a cartridge start with junk
+  there opened an empty message window in the first level.

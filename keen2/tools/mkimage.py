@@ -330,6 +330,8 @@ def assets(src):
         assert len(spawn) <= SWITCHES, 'level %d: spawn list too long' % n
         spawn += bytes(SWITCHES - len(spawn)) + b''.join(bytes(s) for s in sw) + bytes(1)
         assert len(spawn) <= 256, 'level %d: too many switches' % n
+        if n == WORLDMAP:                               # sum of the info plane (test builds check it)
+            hdr[40:42] = struct.pack('<H', sum((v & 0x7F) | (0x80 if v & 0x8000 else 0) for v in lv.info) & 0xFFFF)
         blob = (bytes(hdr) + bytes(mid) + bytes(hi) + bytes(flags) + bytes(intile) + bytes(amid) + bytes(ahi)
                 + bytes(tnum_lo) + bytes(tnum_hi) + bytes(spawn) + bytes(256 - len(spawn))
                 + bytes(index[t] for t in words))

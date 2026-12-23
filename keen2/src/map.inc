@@ -813,6 +813,93 @@ wgm_c   lda (gp),y
         iny
         bne wgm_c
 wgm_x   rts
+
+        .ifdef TESTKEYS
+; the I key's window: dgt_t -> MSGBUF, bytes from $80 = a value in hex
+dg_text TILEOF kx
+        sta dg_kx
+        TILEOF ky
+        sta dg_ky
+        tay
+        jsr info_row
+        ldy dg_kx
+        lda (gp),y                  ; the cell under Keen
+        sta dg_kc
+        ldy #57
+        jsr info_row
+        lda gp
+        sta dg_row
+        lda gp+1
+        sta dg_row+1
+        ldy #31
+        lda (gp),y                  ; the first gate
+        sta dg_gate
+        lda PORTB
+        sta dg_pb
+        ldx #0
+        ldy #0
+dgt_l   lda dgt_t,x
+        inx
+        stx dg_i
+        cmp #0
+        beq dgt_x
+        bpl dgt_ch
+        and #$7F
+        tax
+        lda dgt_lo,x
+        sta gp
+        lda dgt_hi,x
+        sta gp+1
+        sty dg_o
+        ldy #0
+        lda (gp),y
+        ldy dg_o
+        pha
+        lsr @
+        lsr @
+        lsr @
+        lsr @
+        jsr dgt_h
+        pla
+        and #15
+        jsr dgt_h
+        jmp dgt_n
+dgt_ch  sta MSGBUF,y
+        iny
+dgt_n   ldx dg_i
+        jmp dgt_l
+dgt_x   sta MSGBUF,y
+        rts
+dgt_h   tax
+        lda dgt_d,x
+        sta MSGBUF,y
+        iny
+        rts
+dgt_d   dta c'0123456789ABCDEF'
+dgt_t   dta c'MAP CHECK  WANT ',$81,$80,10
+        dta c'VIDEO ',$83,$82,c' ',$89,$88,10
+        dta c'RAM ',$85,$84,c' ',$87,$86,c' ',$8B,$8A,10
+        dta c'GATE ',$8C,c'  ROW ',$8E,$8D,10
+        dta c'KEEN X',$8F,c' Y',$90,c' = ',$91,10
+        dta c'OPENS ',$92,c'  DONE ',$93,$94,$95,10
+        dta c'MODE ',$97,c'  TEST ',$98,10
+        dta c'CART ',$99,c'  4K ',$9A,10
+        dta c'PORT ',$9B,c'  XRAM ',$9C,0
+dgt_lo  dta <(lvtab+40),<(lvtab+41),<dgw,<(dgw+1),<(dgw+2),<(dgw+3),<(dgw+4),<(dgw+5),<(dgw+6),<(dgw+7),<(dgw+8),<(dgw+9)
+        dta <dg_gate,<dg_row,<(dg_row+1),<dg_kx,<dg_ky,<dg_kc,<menter,<leveldone,<(leveldone+1),<(leveldone+2),<(leveldone+3)
+        dta <mapmode,<direct,<sdev,<mb4k,<dg_pb,<ncache
+dgt_hi  dta >(lvtab+40),>(lvtab+41),>dgw,>(dgw+1),>(dgw+2),>(dgw+3),>(dgw+4),>(dgw+5),>(dgw+6),>(dgw+7),>(dgw+8),>(dgw+9)
+        dta >dg_gate,>dg_row,>(dg_row+1),>dg_kx,>dg_ky,>dg_kc,>menter,>leveldone,>(leveldone+1),>(leveldone+2),>(leveldone+3)
+        dta >mapmode,>direct,>sdev,>mb4k,>dg_pb,>ncache
+dg_kx   dta 0
+dg_ky   dta 0
+dg_kc   dta 0
+dg_gate dta 0
+dg_row  dta a(0)
+dg_pb   dta 0
+dg_i    dta 0
+dg_o    dta 0
+        .endif
 msg_lv  dta 7, 9, $FF
 msg_lo  dta <msg_8, <msg_10
 msg_hi  dta >msg_8, >msg_10

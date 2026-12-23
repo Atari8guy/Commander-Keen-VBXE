@@ -72,6 +72,12 @@ class Machine:
         self.race_lists = 0
         self.race_maxbytes = 0
         self.ram[0xD014] = 0x01 if os.environ.get('PAL') == '1' else 0x0F       # NTSC / PAL
+        if os.environ.get('RANDRAM'):       # power-on junk in RAM, as on the real machine
+            jr = _r.Random(int(os.environ['RANDRAM']))
+            fill = (lambda n: bytes([0xFF]) * n) if os.environ['RANDRAM'] == '255' else jr.randbytes
+            self.ram[0x80:0x100] = fill(0x80)
+            self.ram[0x480:0xC000] = fill(0xC000 - 0x480)
+            self.xram[:] = fill(len(self.xram))
         self.ram[0x278] = 15          # stick centred
         self.ram[0x284] = 1           # trigger up
         self.ram[0x2FC] = 0xFF        # no key

@@ -858,7 +858,14 @@ k_7     cmp #$38                    ; F: one more city saved (seven at most)
         and #$7F
         sta parts
         rts
-k_6b    ldx #9                      ; 1-9, 0
+k_6b    cmp #$0D                    ; I: check the map's hidden data
+        bne k_6c
+        lda mapmode
+        cmp #1
+        bne k_x
+        jsr dg_now
+        jmp dg_show
+k_6c    ldx #9                      ; 1-9, 0
 k_4     cmp keytab,x
         beq k_lv
         dex
@@ -1240,9 +1247,17 @@ sl_f    cmp #3
         ldy #>fin_setup
         jsr far_call1
         jmp sl_m0
-sl_wm   ldx #<map_setup
+sl_wm
+        .ifdef TESTKEYS
+        jsr dg_load
+        .endif
+        ldx #<map_setup
         ldy #>map_setup
         jsr far_call1
+        .ifdef TESTKEYS
+        ldx #4
+        jsr dg_ram
+        .endif
 sl_m0   lda #0
         sta ndirty                  ; (the first draw is a full one)
 sl_m    jsr cover_clear_all
@@ -1413,7 +1428,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M5',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE M5a',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128
@@ -1459,6 +1474,9 @@ ega_pal dta $00,$00,$00, $00,$00,$AA, $00,$AA,$00, $00,$AA,$AA
         icl 'keengame.inc'
         icl 'keenm3.inc'
         icl 'msprite.inc'
+        .ifdef TESTKEYS
+        icl 'mapdiag.inc'
+        .endif
         icl 'storage.inc'
         icl 'win.inc'
         icl 'menu.inc'
