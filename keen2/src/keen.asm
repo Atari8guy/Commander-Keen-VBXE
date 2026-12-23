@@ -1396,7 +1396,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M3',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M4',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128
@@ -1474,6 +1474,8 @@ lv_setup
         icl 'objects.inc'
         icl 'enemies.inc'
         icl 'actors.inc'
+        icl 'rays.inc'
+        icl 'sprprep.inc'
         icl '../build/hitbox.inc'
 bank_end
         .if bank_end > OB

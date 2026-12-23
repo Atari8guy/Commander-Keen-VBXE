@@ -20,6 +20,7 @@ P_FLASH     = 2
 P_BRCREATE  = 3                 ; a bridge: growing, going away, waiting
 P_BRREMOVE  = 4
 P_BRIDLE    = 5
+P_TANT      = 6                 ; a Tantalus Ray breaking up
 
 COL_CYAN    = $96               ; EGA 3 and 14 on the border
 COL_YELLOW  = $1C
@@ -337,8 +338,12 @@ pt_3    cmp #P_BRCREATE
         jsr bridge_create
         jmp pt_n
 pt_4    cmp #P_BRREMOVE
-        bne pt_n
+        bne pt_5
         jsr bridge_remove
+        jmp pt_n
+pt_5    cmp #P_TANT
+        bne pt_n
+        jsr tant_think
 pt_n    ldx pbc
         inx
         bne pt_l

@@ -205,7 +205,8 @@ def warp_targets(ref):
                 out.append((x, y, tt))
             if tt == -2 and (x + y) % 9 == 0:    # see-through tiles: be seen behind them
                 out.append((x, y, 50))
-            if tt in (23, 25, 26):
+            if tt in (23, 25, 26) and not (x + 3 < ref.lv.width and y + 5 < ref.lv.height
+                                           and ref.gettile(x + 3, y + 5) == 479):   # (not the end of the world)
                 out += [(x, y, 60)] * 3
     return out
 
@@ -366,6 +367,12 @@ def play(LV, game):
                 x = min(max((o.x >> 12) + rng.choice([-3, -1, 0, 0, 0, 1, 3]), 3), ref.lv.width - 4)
                 y = min(max((o.y >> 12) + rng.choice([0, 0, 1, 2]), 4), ref.lv.height - 3)
                 tt = 200 if rng.random() < 0.6 else 70
+                if o.obclass == kr.SPARKOBJ:         # shoot the spark, or just touch it
+                    side = rng.choice([-4, 0, 4])
+                    x, y, tt = (o.x >> 12) + side, (o.y >> 12) + rng.choice([1, 2, 2]), 201
+                    if side:
+                        dr = 'e' if side < 0 else 'w'
+                        script += [(dr, 0, 0)] * 6 + [(dr, 1, 1)] * 5 + [(None, 0, 0)] * 30
             else:
                 x, y, tt = targets.pop()
             warp(ref, x, y)
@@ -436,9 +443,16 @@ def play(LV, game):
             if ref.think == kr.FROZEN and ('k', kr.FROZEN) not in seen0:
                 stats['stuns'] = stats.get('stuns', 0) + 1
             stats['kills'] = stats.get('kills', 0) + sum(o.think == kr.DYING and o.temp1 == 0 for o in ref.objlist[1:])
+            stats['elites'] = stats.get('elites', 0) + sum(o.think == kr.DYING and o.temp1 == 0 and o.shapenum == 100 for o in ref.objlist[1:])
             seen1 = {(o.obclass, o.think) for o in ref.objlist} | {('k', ref.think)}
             if ref.gone or ref.done:
                 ended = True
+            stats['eshots'] = stats.get('eshots', 0) + getattr(ref, 'eshots', 0)
+            stats['rays'] = stats.get('rays', 0) + getattr(ref, 'rays', 0)
+            ref.eshots = ref.rays = 0
+        if ref.doomed:
+            print('  frame %d: a Tantalus switch was flipped: end of the test' % frame)
+            break
         stats['shots'] += max(0, ammo0 - ref.game.ammo)
         if ref.think == kr.POGOAIR:
             stats['pogos'] += 1

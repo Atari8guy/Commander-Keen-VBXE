@@ -40,12 +40,12 @@ SH_SCRUBD1  = 108
 SH_SCSHOT   = 110
 SH_PLAT1    = 126
 
-; ---- spawning (by info value 1-6; 3 and 5: Milestone 4) ---------------------
-sp_cls  dta 0, CL_GRUNT, CL_YOUTH, 0, CL_SCRUB, 0, CL_PLATFORM, 0
-sp_thk  dta 0, T_GWALK, T_YWALK, 0, T_SCRUB, 0, T_PMOVE, 0
-sp_con  dta 0, C_GRUNT, C_YOUTH, 0, C_SCRUB, 0, C_NULL, 0
-sp_shp  dta 0, SH_GSTAND1, SH_YLEFT1, 0, SH_SCRUBL1, 0, SH_PLAT1, 0
-sp_xs   dta 0, 90, 250, 0, 0, 0, 75, 0
+; ---- spawning (by info value 1-7) --------------------------------------------
+sp_cls  dta 0, CL_GRUNT, CL_YOUTH, CL_ELITE, CL_SCRUB, CL_GUARD, CL_PLATFORM, CL_SPARK
+sp_thk  dta 0, T_GWALK, T_YWALK, T_EWALK, T_SCRUB, T_UMOVE, T_PMOVE, T_SPARK
+sp_con  dta 0, C_GRUNT, C_YOUTH, C_ELITE, C_SCRUB, C_NULL, C_NULL, C_SPARK
+sp_shp  dta 0, SH_GSTAND1, SH_YLEFT1, SH_ELEFT1, SH_SCRUBL1, SH_USTAND1, SH_PLAT1, SH_SPARK1
+sp_xs   dta 0, 90, 250, 100, 0, 100, 75, 0
 spawn_actor
         ldy stype
         lda sp_cls,y
@@ -78,7 +78,7 @@ spa_2   lda sp_cls,y
         sta OB_Y2,x
         rts
 spa_3   cmp #4
-        beq spa_x                   ; towards Keen (his old x if he isn't
+        bcs spa_x                   ; 1-3: towards Keen (his old x if he isn't
         lda OB_X                    ; spawned yet, as in the original)
         cmp OB_X,x
         lda OB_X1
@@ -478,8 +478,12 @@ fz_1    lda #3
 ;  contacts (X = the object, Y = what it touches)
 ; ===========================================================================
 ; Grunt, Youth, Scrub (A = C_GRUNT..): any shot kills
-die_shp dta SH_GDIE1, SH_YDIE1, SH_SCSHOT
+die_shp dta SH_GDIE1, SH_YDIE1, SH_SCSHOT, SH_EDIE1
 actor_contact
+        cmp #C_ELITE
+        bcc ac_0
+        jmp ray_contact
+ac_0
         sta ctmp
         lda OB_CLS,y
         cmp #CL_SHOT

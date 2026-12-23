@@ -7,8 +7,9 @@ Milestone 1: Keen (walking, jumping, pogo, ray gun, death, exit), items, doors
 and keycards, hazards, the shots, and the screen with opaque (intile -1) and
 see-through (intile -2) foreground tiles.
 Milestone 2: switches, bridges and the light switch.
-Milestone 3: Grunts, Youths, Scrubs, platforms, riding and the stun. No Elites,
-Guards or rays yet.
+Milestone 3: Grunts, Youths, Scrubs, platforms, riding and the stun. 
+Milestone 4: Elites, Guard Robots, sparks and the Tantalus Rays. A flipped ray
+switch only sets doomed.
 """
 TICS = 6
 TG = 1 << 12          # TILEGLOBAL
@@ -16,11 +17,11 @@ PG = 1 << 8           # PIXGLOBAL
 BLOCK_LEFT, BLOCK_DOWN, BLOCK_RIGHT, BLOCK_UP = 1, 2, 4, 8
 WALK, STARTJUMP, JUMP, DEAD, EXIT, SHOOT, POGOAIR, POGOGROUND, SHOT, SPLASH, DYING, DEADTHINK, \
     NULLTHINK, GWALK, GJUMP, GSTAND, YWALK, YJUMP, SCLEFT, SCDOWN, SCRIGHT, SCUP, SCFALL, PMOVE, PTURN, \
-    FROZEN = range(26)
+    FROZEN, EWALK, ESHOOT, EJUMP, UMOVE, USHOOT, USTAND, SPARKT = range(33)
 NOTHING, KEENOBJ, GRUNTOBJ, YOUTHOBJ, ELITEOBJ, SCRUBOBJ, GUARDOBJ, PLATFORMOBJ, SPARKOBJ, VOLATILEOBJ, \
     SHOTOBJ, ENEMYSHOTOBJ, SPLASHOBJ, DEADOBJ = range(14)
-C_NULL, C_KEEN, C_SHOT, C_GRUNT, C_YOUTH, C_SCRUB = range(6)
-P_NOTHING, P_DOOR, P_FLASH, P_BRCREATE, P_BRREMOVE, P_BRIDLE = range(6)
+C_NULL, C_KEEN, C_SHOT, C_GRUNT, C_YOUTH, C_SCRUB, C_ELITE, C_SPARK, C_ESHOT = range(9)
+P_NOTHING, P_DOOR, P_FLASH, P_BRCREATE, P_BRREMOVE, P_BRIDLE, P_TANT = range(7)
 
 
 class Rnd:
@@ -57,6 +58,8 @@ KEENSHOT, SHOTSPLASHR, SHOTSPLASHL = 122, 124, 125
 KEENSICLE1, KEENMELT, YOUTHLEFT1 = 28, 31, 48
 GRUNTLEFT1, GRUNTRIGHT1, GRUNTSTAND1, GRUNTJUMPL, GRUNTDIE1 = 74, 78, 82, 84, 86
 SCRUBL1, PLATFORM1 = 102, 126
+ELITELEFT1, GUARDLEFT1, TANKSHOT, SPARK1 = 88, 112, 123, 128
+RAY_CITY = {4: 0, 6: 1, 7: 2, 9: 3, 11: 4, 13: 5, 15: 6, 16: 7}
 MAXOBJ = 48
 OBFIELDS = ('obclass', 'active', 'x', 'y', 'xspeed', 'yspeed', 'xmove', 'ymove', 'think', 'contact',
             'shapenum', 'baseshape', 'temp1', 'temp2', 'temp3', 'temp4', 'left', 'right', 'top', 'bottom',
@@ -170,6 +173,7 @@ class Keen:
         self.touched = False          # buttontouched
         self.switch = (0, 0)          # switchxtile, switchytile
         self.lightson = True
+        self.doomed = False           # a Tantalus switch was flipped
         self.flips = 0                # (for the test's statistics)
         self.placed = []              # tiles placed this update: (phase, tile, x, y global)
         self.draw = (self.x, self.y, self.shapenum)   # Keen's sprite as placed
@@ -201,7 +205,7 @@ class Keen:
             x, y = i % W, i // W
             if v == 255:
                 k.x, k.y = x * TG, y * TG + 8 * PG
-            elif v in (1, 2, 4, 6):
+            elif 1 <= v <= 7:
                 self.spawn_actor(v, x, y)
         self.save(k)
         self.ctrl = (None, 0, 0)
@@ -597,6 +601,17 @@ class Keen:
             ob.obclass, ob.think, ob.contact = YOUTHOBJ, YWALK, C_YOUTH
             ob.xspeed = -250 if ob.x > kx else 250
             ob.shapenum = YOUTHLEFT1
+        elif v == 3:
+            ob.obclass, ob.think, ob.contact, ob.health = ELITEOBJ, EWALK, C_ELITE, 2
+            ob.xspeed = -100 if ob.x > kx else 100
+            ob.shapenum = ELITELEFT1
+        elif v == 5:
+            ob.obclass, ob.think, ob.contact = GUARDOBJ, UMOVE, C_NULL
+            ob.xspeed = 100
+            ob.shapenum = GUARDLEFT1 + 8
+        elif v == 7:
+            ob.obclass, ob.think, ob.contact = SPARKOBJ, SPARKT, C_SPARK
+            ob.shapenum = SPARK1
         elif v == 4:
             ob.obclass, ob.think, ob.contact = SCRUBOBJ, SCLEFT, C_SCRUB
             ob.shapenum = SCRUBL1
@@ -762,6 +777,141 @@ class Keen:
             self.xspeed = self.temp2
             self.think = PMOVE
 
+    def elite_walk(self, d, b1):
+        self.shapenum = ELITELEFT1 + (4 if self.xspeed > 0 else 0) + ((self.inttime >> 4) & 3)
+        if self.rnd() < TICS * 2 and self.lightson:
+            self.yspeed = -self.rndg(300)
+            self.think = EJUMP
+        elif self.rnd() < TICS * 2:
+            keen = self.objlist[0]
+            self.xspeed = 200 if self.y + 8 * PG == keen.y else 100
+            if self.x > keen.x:
+                self.xspeed = -self.xspeed
+        elif self.rnd() < TICS * 2:
+            self.think = ESHOOT
+            self.temp1 = self.temp2 = 0
+        self.gravity()
+        block = self.move()
+        if block & BLOCK_RIGHT:
+            self.xspeed = -100
+        if block & BLOCK_LEFT:
+            self.xspeed = 100
+        if not block & BLOCK_DOWN:
+            self.think = EJUMP
+
+    def elite_shoot(self, d, b1):
+        self.shapenum = ELITELEFT1 + (8 if self.xspeed < 0 else 9)
+        self.temp1 += TICS
+        if self.temp1 < 30:
+            return
+        if not self.temp2:
+            self.temp2 = 1
+            self.spawn_enemy_shot(self.x, self.y - PG, -350 if self.xspeed < 0 else 350)
+        if self.temp1 > 50:
+            self.think = EWALK
+
+    def elite_jump(self, d, b1):
+        self.shapenum = ELITELEFT1 + (10 if self.xspeed > 0 else 11)
+        self.gravity()
+        block = self.move()
+        if block & BLOCK_DOWN:
+            self.think = EWALK
+        if block & BLOCK_RIGHT:
+            self.xspeed = -100
+        if block & BLOCK_LEFT:
+            self.xspeed = 100
+
+    def guard_move(self, d, b1):
+        self.shapenum = GUARDLEFT1 + (0 if self.xspeed > 0 else 4) + ((self.inttime >> 4) & 3)
+        if self.rnd() < TICS:
+            self.think = USHOOT
+            self.temp1 = self.temp2 = 0
+        block = self.move()
+        if block & (BLOCK_LEFT | BLOCK_RIGHT):
+            self.temp2 = 100 if block & BLOCK_LEFT else -100
+            self.temp1 = 0
+            self.think = USTAND
+
+    def guard_shoot(self, d, b1):
+        self.shapenum = GUARDLEFT1 + (0 if self.xspeed > 0 else 4) + ((self.inttime >> 4) & 3)
+        self.temp1 += TICS
+        if self.temp1 < 50:
+            return
+        if self.temp1 > 150:
+            self.think = UMOVE
+        self.temp2 += TICS
+        if self.temp2 > 20:
+            self.temp2 = 0
+            self.spawn_enemy_shot(self.x, self.y - 4 * PG, -350 if self.xspeed < 0 else 350)
+
+    def guard_stand(self, d, b1):
+        self.temp1 += TICS
+        if self.temp1 > 50:
+            self.think = UMOVE
+            self.xspeed = self.temp2
+        self.shapenum = ((self.inttime >> 4) & 1) + GUARDLEFT1 + 8
+
+    def spawn_enemy_shot(self, x, y, xspeed):
+        ob = self.find_free()
+        ob.obclass, ob.think, ob.contact, ob.shapenum = ENEMYSHOTOBJ, SHOT, C_ESHOT, TANKSHOT
+        ob.x, ob.y, ob.xspeed = x, y + 9 * PG, xspeed
+        self.eshots = getattr(self, 'eshots', 0) + 1
+        if xspeed >= 0:
+            wall = self.east(self.gettile(tile(x) + 1, tile(y) + 1))
+        else:
+            wall = self.west(self.gettile(tile(x), tile(y) + 1))
+        if wall:
+            ob.obclass, ob.think, ob.temp1 = SPLASHOBJ, SPLASH, 0
+            self.splash_shape(ob)
+
+    def spark_think(self, d, b1):
+        self.shapenum = ((self.inttime >> 3) & 3) + SPARK1
+        self.move()
+
+    def spark_contact(self, ob, hit):
+        if self.number in RAY_CITY:
+            self.game.parts[RAY_CITY[self.number]] = True
+        if hit.obclass != SHOTOBJ:
+            return
+        ob.obclass = NOTHING
+        self.give_points(10000)
+        self.find_free_pobj().update(type=P_TANT, x=tile(ob.x), y=tile(ob.y))
+        self.find_free_pobj().update(type=P_FLASH)
+
+    def explode_tile(self, x, y, t):
+        ob = self.find_free()
+        ob.think, ob.obclass, ob.contact = SPLASH, DEADOBJ, C_NULL
+        ob.x, ob.y = x * TG, y * TG
+        self.splash_shape(ob)
+        self.settile(x, y, t)
+
+    def tantalus(self, pob):
+        """TantalusExplode"""
+        pob['temp1'] += TICS
+        if pob['temp1'] < 40:
+            return
+        pob['temp1'] -= 40
+        pob['temp2'] += 1
+        x, y, n = pob['x'], pob['y'], pob['temp2']
+        if n == 1:
+            for i in range(3):
+                self.settile(x - 1 + i, y - 1, 143)
+                self.settile(x - 1 + i, y, 546 + i)
+            self.settile(x - 3, y + 4, 506)
+        elif n in (2, 3):
+            self.explode_tile(x - 2 if n == 2 else x + 2, y, 492)
+        elif n <= 6:
+            self.explode_tile(x, y + n - 1, 505)
+        elif n <= 10:
+            for iy in range(y + 3, y + 6):
+                self.explode_tile(x + n - 4, iy, 549)
+        else:
+            for ix in range(x - 7, x - 4):
+                for iy in range(y + 2, y + 5):
+                    self.settile(ix, iy, 533)
+            pob['type'] = P_NOTHING
+            self.rays = getattr(self, 'rays', 0) + 1
+
     def frozen(self, d, b1):
         self.shapenum = ((self.inttime >> 5) & 1) + KEENSICLE1
         self.temp1 -= TICS
@@ -842,6 +992,23 @@ class Keen:
                 ob.temp1, ob.temp2 = 0, 2
                 ob.shapenum = {C_GRUNT: GRUNTDIE1, C_YOUTH: YOUTHLEFT1 + 8, C_SCRUB: SCRUBL1 + 8}[ob.contact]
                 ob.contact, ob.think = C_NULL, DYING
+            return
+        if ob.contact == C_ELITE:
+            if hit.obclass == SHOTOBJ:
+                ob.health -= 1
+                if ob.health < 0:
+                    ob.temp1, ob.temp2 = 0, 2
+                    ob.shapenum = ELITELEFT1 + 12
+                    ob.contact, ob.think = C_NULL, DYING
+            return
+        if ob.contact == C_SPARK:
+            self.spark_contact(ob, hit)
+            return
+        if ob.contact == C_ESHOT:
+            if hit.obclass in (GUARDOBJ, DEADOBJ, ELITEOBJ):
+                return
+            ob.think, ob.contact, ob.temp1 = SPLASH, C_NULL, 0
+            self.splash_shape(ob)
             return
         if ob.contact == C_SHOT:
             if hit.obclass in (KEENOBJ, DEADOBJ):
@@ -1014,7 +1181,8 @@ class Keen:
         """ToggleSwitch"""
         x, y = self.switch
         self.flips += 1
-        if self.gettile(x + 3, y + 5) == 479:       # a Tantalus Ray's: Milestone 4
+        if self.gettile(x + 3, y + 5) == 479:       # a Tantalus Ray's
+            self.doomed = True
             return
         t = self.gettile(x, y)
         if t == 480:
@@ -1114,7 +1282,9 @@ class Keen:
                   self.pogo_air, self.pogo_ground, self.shot_think, self.shot_splash,
                   self.dying, self.dead_obj, self.null, self.grunt_walk, self.grunt_jump, self.grunt_stand,
                   self.youth_walk, self.youth_jump, self.scrub_left, self.scrub_down, self.scrub_right,
-                  self.scrub_up, self.scrub_fall, self.platform_move, self.platform_turn, self.frozen)
+                  self.scrub_up, self.scrub_fall, self.platform_move, self.platform_turn, self.frozen,
+                  self.elite_walk, self.elite_shoot, self.elite_jump, self.guard_move, self.guard_shoot,
+                  self.guard_stand, self.spark_think)
         i = 0
         while i < len(self.objlist):              # objects spawned now run now
             ob = self.objlist[i]
@@ -1169,6 +1339,8 @@ class Keen:
                 self.bridge_create(pob)
             elif pob['type'] == P_BRREMOVE:
                 self.bridge_remove(pob)
+            elif pob['type'] == P_TANT:
+                self.tantalus(pob)
         self.ctrl2 = self.ctrl
         if self.gone:                 # flew off: restart the level, lose its parts
             self.game.parts = list(self.parts_at_start)

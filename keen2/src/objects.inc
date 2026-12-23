@@ -187,6 +187,8 @@ thk_tab dta a(th_walk-1), a(th_start-1), a(th_jump-1), a(th_dead-1), a(th_exit-1
         dta a(th_gwalk-1), a(th_gjump-1), a(th_gstand-1), a(th_ywalk-1), a(th_yjump-1)
         dta a(th_scrub-1), a(th_scrub-1), a(th_scrub-1), a(th_scrub-1), a(th_scfall-1)
         dta a(th_pmove-1), a(th_pturn-1), a(th_frozen-1)
+        dta a(th_ewalk-1), a(th_eshoot-1), a(th_ejump-1)
+        dta a(th_umove-1), a(th_ushoot-1), a(th_ustand-1), a(th_spark-1)
 
 ; txs, tys = signed tile of slot X's x, y (without loading it)
 tile_xy_tab
@@ -378,9 +380,11 @@ ff_full clc
 
 ; ---- object vs object (ObjectsCollide and the contact calls) ----------------
 collisions
+        lda #0
+        sta nhot
         ldy #0                      ; the live objects with a hitbox, in slot order
-        ldx #0                      ; (contacts never change class, active or
-cl_a    cpx numobj                  ;  hitboxes, so this list holds throughout)
+        ldx #0                      ; (contacts never change active or
+cl_a    cpx numobj                  ;  hitboxes; a shot spark's class goes to 0)
         bcs cl_b
         lda OB_CLS,x
         beq cl_an
@@ -392,6 +396,21 @@ cl_a    cpx numobj                  ;  hitboxes, so this list holds throughout)
         beq cl_an
         txa
         sta alist,y
+        lda OB_CLS,x                ; can it do something to an enemy? shots,
+        cmp #CL_SHOT                ; and what splashes or explodes (a shot in a
+        beq cl_h1                   ; wall, a spark)
+        cmp #CL_ESHOT
+        beq cl_h1
+        lda OB_CON,x
+        cmp #C_SHOT
+        beq cl_h1
+        cmp #C_SPARK
+        bcs cl_h1
+        lda #0
+        beq cl_h2
+cl_h1   inc nhot
+        lda #1
+cl_h2   sta ahot,y
         iny
 cl_an   inx
         bne cl_a
@@ -400,9 +419,20 @@ cl_b    sty nalist
         sta ai
 cl_i    ldy ai
         cpy nalist
-        bcs cls_x
+        jcs cls_x
         ldx alist,y
+        lda OB_CLS,x
+        beq cl_ni
         stx ca
+        lda #1                      ; Keen meets everything; an enemy only what
+        cpx #0                      ; can hurt it (their other contacts are empty)
+        beq cl_i1
+        lda ahot,y
+        bne cl_i1
+        lda nhot
+        beq cl_ni
+        lda #0
+cl_i1   sta ihot
         lda OB_R,x                  ; ob's right and bottom, for the quick tests
         sta cq_r
         lda OB_R1,x
@@ -414,8 +444,13 @@ cl_j    inc aj
         ldy aj
         cpy nalist
         bcs cl_ni
+        lda ihot
+        ora ahot,y
+        beq cl_j
         lda alist,y
         tay
+        lda OB_CLS,y
+        beq cl_j
         lda cq_r                    ; ob.right < ob2.left: apart
         cmp OB_L,y
         lda cq_r+1

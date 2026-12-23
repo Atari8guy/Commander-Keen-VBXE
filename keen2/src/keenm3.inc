@@ -92,6 +92,7 @@ level_init
         sta rndi
         sta kcards
         sta touched
+        sta doom
         lda #1
         sta lightson                ; (the VBI changes the palette)
         lda #$FF
@@ -567,34 +568,35 @@ ac_r    ldy erow
         adc #0
         sta mp+1
         ldy #0
-        sty ecol
-ac_c    ldy ecol
-        lda (mp),y
+ac_c    lda (mp),y
         tax
         lda tflag,x
         and #32
-        beq ac_n
-        jsr covered
-        beq ac_late
-        jsr erase_bcb
-        jmp ac_n
-ac_late ldx nlate
-        cpx #MAXLATE
-        bcs ac_n
-        lda ecol
-        sta LATEC,x
-        lda erow
-        sta LATER,x
-        inc nlate
-ac_n    inc ecol
-        lda ecol
-        cmp #COLS
+        bne ac_f
+ac_n    iny
+        cpy #COLS
         bne ac_c
         inc erow
         lda erow
         cmp #ROWS
         bne ac_r
         rts
+
+ac_f    sty ecol
+        jsr covered
+        beq ac_late
+        jsr erase_bcb
+        jmp ac_n1
+ac_late ldx nlate
+        cpx #MAXLATE
+        bcs ac_n1
+        lda ecol
+        sta LATEC,x
+        lda erow
+        sta LATER,x
+        inc nlate
+ac_n1   ldy ecol
+        jmp ac_n
 
 ; queued animated cells, after the bottom edge: LATEQ a frame (level 5 shows
 ; 110 at once). The frames between updates (late_idle) and the next updates

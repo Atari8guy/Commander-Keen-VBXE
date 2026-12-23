@@ -91,6 +91,7 @@ def map_words(data, lv, extra_rows=4):
     return w[16:16 + lv.width * (lv.height + extra_rows)]
 
 
+RAY_TILES = (546, 547, 548, 506, 492, 505, 549, 533)    # header bytes 19-26
 SWITCHES = 0xE0         # in the spawn page: x, y, bridge x, bridge y per bridge switch; 0 ends
 
 
@@ -277,6 +278,9 @@ def assets(src):
         sw = bridge_switches(lv, info) if n not in (WORLDMAP, TITLEMAP, ENDINGMAP) else []
         if sw:
             extra |= {270, 480, 493}                    # a bridge piece, both switch positions
+        ray = 479 in words and n not in (WORLDMAP, TITLEMAP, ENDINGMAP)
+        if ray:
+            extra |= set(RAY_TILES)                     # a broken Tantalus Ray
         if n == WORLDMAP:
             extra |= set(MAP_TILES)
         used = sorted(set(words) | extra)
@@ -313,6 +317,8 @@ def assets(src):
         hdr = bytearray(256)
         hdr[0:11] = bytes([lv.width, lv.height, len(used) & 255, kx, ky, len(animated),
                           index[143], index.get(270, 0), index.get(480, 0), index[276], index.get(493, 0)])
+        if ray:
+            hdr[19:19 + len(RAY_TILES)] = bytes(index[t] for t in RAY_TILES)
         hdr[17:19] = struct.pack('<H', len(words))      # info map offset (world map)
         hdr[32:32 + len(MAP_TILES)] = bytes(index.get(t, 0) for t in MAP_TILES)
         hdr[48:48 + len(animated)] = bytes(animated)

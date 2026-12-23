@@ -1071,13 +1071,14 @@ wgt_c   lda (gp),y
         iny
         bne wgt_c
 wgt_x   rts
-txt_lo  dta <wtx_21, <wtx_1, <wtx_2, <wtx_3, <wtx_4, <wtx_5, <wtx_6, <wtx_7, <wtx_8, <wtx_9, <wtx_10, <wtx_11, <wtx_12, <wtx_13, <wtx_14, <wtx_15, <wtx_16, <wtx_17, <wtx_18, <wtx_19, <wtx_20, <wtx_21, <wtx_22, <wtx_23, <wtx_24, <wtx_25, <wtx_26, <wtx_27, <wtx_28, <wtx_29, <wtx_30, <wtx_31, <wtx_32, <wtx_33, <wtx_34, <wtx_35
-txt_hi  dta >wtx_21, >wtx_1, >wtx_2, >wtx_3, >wtx_4, >wtx_5, >wtx_6, >wtx_7, >wtx_8, >wtx_9, >wtx_10, >wtx_11, >wtx_12, >wtx_13, >wtx_14, >wtx_15, >wtx_16, >wtx_17, >wtx_18, >wtx_19, >wtx_20, >wtx_21, >wtx_22, >wtx_23, >wtx_24, >wtx_25, >wtx_26, >wtx_27, >wtx_28, >wtx_29, >wtx_30, >wtx_31, >wtx_32, >wtx_33, >wtx_34, >wtx_35
+txt_lo  dta <wtx_21, <wtx_1, <wtx_2, <wtx_3, <wtx_4, <wtx_5, <wtx_6, <wtx_7, <wtx_8, <wtx_9, <wtx_10, <wtx_11, <wtx_12, <wtx_13, <wtx_14, <wtx_15, <wtx_16, <wtx_17, <wtx_18, <wtx_19, <wtx_20, <wtx_21, <wtx_22, <wtx_23, <wtx_24, <wtx_25, <wtx_26, <wtx_27, <wtx_28, <wtx_29, <wtx_30, <wtx_31, <wtx_32, <wtx_33, <wtx_34, <wtx_35, <wtx_36
+txt_hi  dta >wtx_21, >wtx_1, >wtx_2, >wtx_3, >wtx_4, >wtx_5, >wtx_6, >wtx_7, >wtx_8, >wtx_9, >wtx_10, >wtx_11, >wtx_12, >wtx_13, >wtx_14, >wtx_15, >wtx_16, >wtx_17, >wtx_18, >wtx_19, >wtx_20, >wtx_21, >wtx_22, >wtx_23, >wtx_24, >wtx_25, >wtx_26, >wtx_27, >wtx_28, >wtx_29, >wtx_30, >wtx_31, >wtx_32, >wtx_33, >wtx_34, >wtx_35, >wtx_36
 wtx_1   dta c'   New Game',10,c'   Continue Game',10,c'   Story',10, c'   About ID...',10,c'   High Scores',10,c'   Controls',10,10, c'Use the joystick',0
 wtx_2   dta c'1 Fire jump, Space pogo',10,c'2 Joystick only',10, c'3 Joy2B+ buttons',10,10,c'Which one? 1-3:',0
 wtx_3   dta c'Disk error! Put a',10,c'formatted disk in',10,c'drive 1. Press a key:',0
 wtx_34  dta c'Cartridge error! This',10,c'cartridge can''t be',10,c'written. Press a key:',0
 wtx_35  dta c'Quit to the title',10,c'screen? (Y/N):',0
+wtx_36  dta c'Oops.',0
 wtx_4   dta c'You can SAVE the game',10,c'ONLY on the World Map!',10,c'    press a key:',0
 wtx_5   dta c'Which game position',10,c'do you want to save?',10,c'    1-9 or ESC:',0
 wtx_6   dta c'That game position',10,c'already exists!',10,c'Overwrite it?:',0

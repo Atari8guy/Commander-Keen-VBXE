@@ -156,7 +156,10 @@ gf_wm   ldx #<map_logic             ; (the world map's loop, bank 1)
         jsr far_call1
         jmp gf_c
 gf_l    jsr far_call
-        lda showmsg                 ; a Yorp statue's message
+        lda doom
+        beq gf_l1
+        jmp doom_seq
+gf_l1   lda showmsg                 ; a Yorp statue's message
         beq gf_c
         lda #0
         sta showmsg
@@ -200,6 +203,40 @@ gf_1    lda fnoren                  ; the ending: a window or picture is up
         jne gf_x
         inc lticks+1
 gf_x    clc
+        rts
+; a Tantalus switch was flipped: the screen shakes, "Oops.", GAME OVER
+; (TheEarthExplodes: Milestone 6)
+doom_seq
+        ldx #1
+ds_o    lda ox3+1,x
+        sta dorgx,x
+        lda oy3+1,x
+        sta dorgy,x
+        dex
+        bpl ds_o
+        lda #79
+        sta doom
+ds_l    ldx #<shake_step
+        ldy #>shake_step
+        jsr far_call
+        jsr snd_svc
+        jsr render
+        dec doom
+        bne ds_l
+        jsr wopen
+        lda #5
+        ldy #1
+        jsr wexp
+        lda #36                     ; "Oops."
+        jsr wtext
+        lda #86                     ; WaitVBL(100) at 70 Hz
+        sta wq
+ds_w    jsr wframe
+        dec wq
+        bne ds_w
+        jsr wclose
+        jsr game_end
+        clc
         rts
 gf_idle jsr late_idle
         sec                         ; C=1: quiet frame (status line work)
@@ -489,8 +526,9 @@ re_3b   jsr tu_body                 ; Keen and the rest
 re_4    jmp list_fin
 
 ; Keen's new cells and the cover map
-prep    jsr spr_prep                ; sprites clipped, their cells covered
-        jmp cover_mark
+prep    ldx #<prep_far              ; sprites clipped, their cells covered
+        ldy #>prep_far
+        jmp far_call
 
 ; Z=0 if anything is drawn over bottom row 13
 row13_cov
@@ -562,11 +600,9 @@ list_end
         lda nbcb
         beq le_none
         jsr end_list
-        jsr old_save
         lda #3                      ; overlay + list, in one request
         jmp set_view_a
-le_none jsr old_save
-        jmp set_view
+le_none jmp set_view
 
 ; clear the NEXT flag of the BCB just before (lp3)
 end_list
@@ -604,30 +640,17 @@ edge_row
         sta erow
         lda #0
         sta ecol
-er_l    jsr erase_bcb
-        lda ecol
-        cmp #COLS-1
-        beq er_x
-        inc ecol
-        jmp er_l
-er_x    rts
+        lda #COLS-1
+        sta ecx
+        jmp cell_run
 
 erase_bcb
-        lda nbcb                    ; list full: skip (never seen in tests)
-        cmp #MAXBCB
-        bcc eb_0
-        rts
-eb_0    tax                         ; slot still a tile copy from last
-        lda bcbkind,x               ; frame? then only src and dst change
-        bne eb_k
-        lda #1
-        sta bcbkind,x
-        ldy #BCB_SIZE-1
-eb_t    lda bcb_tile,y
-        sta (lp3),y
-        dey
-        bpl eb_t
-eb_k    lda erow                    ; map tile at (ftx+col, fty+row)
+        lda ecol
+        sta ecx
+; the map tiles at (ftx + ecol .. ecx, fty + erow), one copy each
+cell_run
+        lda erow
+        tax
         clc
         adc fty
         tay
@@ -638,7 +661,36 @@ eb_k    lda erow                    ; map tile at (ftx+col, fty+row)
         lda rowhi,y
         adc #0
         sta gp+1
+        lda tbase+1                 ; dst = tbase + row*5376 + col*16
+        clc
+        adc rowoff_mid,x
+        sta e24+1
+        lda tbase+2
+        adc rowoff_hi,x
+        sta e24+2
         ldy ecol
+        lda tbase
+        clc
+        adc c16_lo,y
+        sta e24
+        lda e24+1
+        adc c16_hi,y
+        sta e24+1
+        bcc eb_l
+        inc e24+2
+eb_l    ldx nbcb                    ; list full: skip (never seen in tests)
+        cpx #MAXBCB
+        bcs eb_x
+        lda bcbkind,x               ; slot still a tile copy from last frame?
+        bne eb_k                    ; then only src and dst change
+        lda #1
+        sta bcbkind,x
+        ldy #BCB_SIZE-1
+eb_t    lda bcb_tile,y
+        sta (lp3),y
+        dey
+        bpl eb_t
+eb_k    ldy ecol
         lda (gp),y
         tax
         ldy #1
@@ -647,26 +699,6 @@ eb_k    lda erow                    ; map tile at (ftx+col, fty+row)
         iny
         lda thi,x
         sta (lp3),y
-        lda ecol                    ; dst = tbase + row*5376 + col*16
-        jsr mul16
-        ldx erow
-        lda tbase
-        clc
-        adc m16
-        sta e24
-        lda tbase+1
-        adc m16+1
-        sta e24+1
-        lda tbase+2
-        adc #0
-        sta e24+2
-        lda e24+1
-        clc
-        adc rowoff_mid,x
-        sta e24+1
-        lda e24+2
-        adc rowoff_hi,x
-        sta e24+2
         ldy #6
         lda e24
         sta (lp3),y
@@ -681,9 +713,25 @@ eb_k    lda erow                    ; map tile at (ftx+col, fty+row)
         clc
         adc #BCB_SIZE
         sta lp3
-        bcc eb_x
+        bcc eb_1
         inc lp3+1
+eb_1    lda ecol
+        cmp ecx
+        beq eb_x
+        inc ecol
+        lda e24
+        clc
+        adc #16
+        sta e24
+        bcc eb_l
+        inc e24+1
+        bne eb_l
+        inc e24+2
+        jmp eb_l
 eb_x    rts
+ecx     dta 0
+c16_lo  :COLS dta <(#*16)
+c16_hi  :COLS dta >(#*16)
 
 ; m3 (24-bit) = A * 336 = A*256 + A*64 + A*16
 mul336  sta m3+1
@@ -896,6 +944,9 @@ sv_x    .ds 1
 sv_y    .ds 1
 samt    .ds 1
 bcbkind .ds MAXBCB+2        ; 1: this VR_SLIST entry holds the tile template
+nhot    .ds 1               ; how many of them can hurt an enemy
+ihot    .ds 1
+ahot    .ds MAXOBJ
 alist   .ds MAXOBJ
 nalist  .ds 1
 ai      .ds 1
@@ -906,6 +957,9 @@ ctmp    .ds 1               ; actor_contact
 rdp     .ds 1               ; ride: the object's slot, dymove, yinto
 rdd     .ds 2
 rdi     .ds 2
+doom    .ds 1               ; a Tantalus switch was flipped (then: shakes left)
+dorgx   .ds 2               ; the camera before the shaking, pixels
+dorgy   .ds 2
 sptx    .ds 1
 spty    .ds 1
 ra_lo   .ds 17              ; Rnd state

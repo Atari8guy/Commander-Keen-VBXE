@@ -213,3 +213,40 @@ deaths and restarts counted in.
 Room left: 57 bytes of main program in the test build, 2.7K in the logic bank.
 M4 needs some of the renderer's code (spr_prep and clip1 don't touch the VBXE
 window) moved to a bank first.
+
+## Milestone 4: Elites, Guard Robots and Tantalus Rays
+
+`src/rays.inc` (logic bank) holds the rest of KEEN2ACT.C's actors: Elites
+(3), Guards (5), sparks (7), SpawnEnemyShot, TantalusExplode and the shaking
+screen. The converter adds a broken ray's eight tiles to the ray levels and
+puts their indexes in header bytes 19-26 (`LV_RAY`).
+
+- **Elite**: temp3 counts the hits; the third one kills. Only Keen's shots
+  count. A Guard's or Elite's shot kills Grunts, Youths and Scrubs.
+- **Spark**: as in the original, anything that touches it saves the city, but
+  only Keen's shot sets off the ray (10,000 points, 11 steps of 40 tics).
+- **Ray switch** (`doom_seq`): 79 pictures with the camera up to 32 px off,
+  "Oops.", then GAME OVER. TheEarthExplodes, which goes in between, is M6.
+- A shot spark's class goes to 0 inside the collision loop, so the loop checks
+  the class again.
+
+### Speed
+
+A crowd in level 8 (10 sprites) took up to 5.5 frames for an update that is due
+every 2.5. In a run of the same length and seed the longest is now 3.2:
+
+- the renderer's arithmetic moved to the logic bank (`sprprep.inc`), which also
+  freed 750 bytes of main memory (M4 uses some of it);
+- last frame's sprites are remembered as map cells, not clipped again;
+- `cell_run` draws a row of cells with one address calculation;
+- two enemies are only tested against each other if one can affect the other
+  (`ahot`: shots, splashes, the spark);
+- faster scans for foreground and animated tiles.
+
+Test results, 16 levels x 1200 frames from cartridge and from disk: 0 state
+mismatches in 15,207 updates and 0 differences in 5,649 screens. Another 10
+runs with a 4K-bank core, random VRAM and an Ultimate 1MB, on PAL, or with
+randomly late interrupts: 5,093 updates and 1,300 screens, also exact. All
+eight rays were blown up by script, Elites were killed by script, and the ray
+switch was followed to the high scores. Speed is 95-100%, with deaths and
+restarts counted in (98-100% in the Ultimate 1MB runs).

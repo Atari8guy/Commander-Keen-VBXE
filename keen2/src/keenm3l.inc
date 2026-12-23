@@ -546,7 +546,8 @@ toggle_switch
         lda TNLO,x
         cmp #<479
         bne tg_1
-        rts                         ; (Milestone 4)
+        inc doom                    ; Keen has flipped a Tantalus switch!
+        rts                         ; (doom_seq)
 tg_1    lda swx
         sta ctx
         ldy swy
