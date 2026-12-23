@@ -87,12 +87,31 @@ sc_cp   lda (src),y
         sta PAGEBUF,y
         iny
         bne sc_cp
-        sta $D580                   ; cartridge off: RAM at $A000 again
-        lda TRIG3
-        sta GINTLK
+        jsr cart_off                ; RAM at $A000 again
         lda #0
         sta bypass
         rts
+
+; The cartridge off, and make sure that it is: TRIG3 = 1 while it is in. If
+; one access to $D580 were lost, $A000-$BFFF would stay ROM: the map's gates
+; (the upper part of the info plane) and the level tables live there, and
+; GINTLK would hide it from the OS.
+cart_off
+        ldx #0
+        beq cof_1
+cof_l   lda cfix                    ; (count them, 255 at most)
+        cmp #$FF
+        beq cof_1
+        inc cfix
+cof_1   sta $D580
+        lda TRIG3
+        sta GINTLK
+        beq cof_x
+        dex
+        bne cof_l
+cof_x   rts
+cfix    dta 0                       ; times it was still on
+rfix    dta 0                       ; level copies in RAM that came out wrong
 
 ; table of contents (storage page 0) -> toc
 load_toc

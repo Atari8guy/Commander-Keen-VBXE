@@ -84,9 +84,10 @@ cp_n    inc dstp
         lda PORTB                   ; BASIC off, then the cartridge off
         ora #2
         sta PORTB
-        sta $D580
+cp_off  sta $D580
         lda TRIG3                   ; tell the OS the cartridge is gone
         sta GINTLK
+        bne cp_off                  ; (still on: again)
         lda #1                      ; A = 1: storage is the cartridge
         jmp PROG
 copier_end

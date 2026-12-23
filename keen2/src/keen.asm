@@ -1240,7 +1240,9 @@ start_level
         sta va+1
         lda #^VR_LEVEL
         sta va+2
-        jsr vwin                    ; level blob starts at offset 0
+        lda #8                      ; tries for the copy to RAM
+        sta ltry
+sl_copy jsr vwin                    ; level blob starts at offset 0
         ldx #47                     ; level header (48 bytes)
 ll_h    lda WIN,x
         sta lvtab,x
@@ -1298,7 +1300,33 @@ ll_sp   lda WIN+$F00,x
         lda #>(MAP_END-MAP)
         sta len+1
         jsr copy
-        jsr bank0
+        lda #>(WIN+$1000)           ; is the map in RAM what is in VRAM?
+        sta src+1
+        lda #>MAP
+        sta dst+1
+        ldy #0
+        sty src
+        sty dst
+        ldx #>(MAP_END-MAP)
+sl_v    lda (src),y
+        cmp (dst),y
+        bne sl_vbad
+        iny
+        bne sl_v
+        inc src+1
+        inc dst+1
+        dex
+        bne sl_v
+        beq sl_vok
+sl_vbad inc rfix                    ; no: the cartridge off, once more
+        lda sdev
+        beq sl_vb1
+        jsr cart_off
+sl_vb1  dec ltry
+        jne sl_copy
+        lda #1
+        sta lfail
+sl_vok  jsr bank0
 
         lda lvtab
         sta lvw
@@ -1516,7 +1544,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  v1.0'
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  v1.0.1'
         .ifdef TESTKEYS
         dta c' TEST'
         .endif

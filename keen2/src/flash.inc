@@ -42,9 +42,7 @@ fl_io   lda #1
         lda #0
         sta NMIEN
         jsr fl_main
-        sta $D580                   ; cartridge off: RAM at $A000 again
-        lda TRIG3
-        sta GINTLK
+        jsr cart_off                ; RAM at $A000 again
         lda #$40
         sta NMIEN
         cli

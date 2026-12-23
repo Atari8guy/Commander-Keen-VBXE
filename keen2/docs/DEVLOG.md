@@ -351,3 +351,32 @@ Both endings confirmed on the real machine and in Altirra.
 - Release build on the map, disk and cartridge, with junk in RAM, PAL and an
   Ultimate 1MB: 4 runs, 5,188 updates, 1,745 screens, no differences.
 - Levels 2, 7, 11 and 15 on NTSC: no differences.
+
+### 1.0.1: the open gate again, and the cartridge switch-off
+
+On the real AtariMax the first gate once more let Keen through after a start,
+and not after the next one. The load check was in that build and gave no
+message, so the data in VRAM was right: the "bad read" idea was wrong.
+
+Ruled out in the simulator: reading memory never written (every read was
+tracked from power-on to level 1) and the first start's flash erase with a slow
+chip (SLOWFLASH=1).
+
+A weak spot that gives the fault: the upper part of the info plane, first gate
+included, is at $A000-$ADFF, under the cartridge. After every page the
+cartridge was switched off with one access to $D580, GINTLK was set to whatever
+TRIG3 said, and nobody looked. If that access is lost after the map's last page
+(simulated: LOSEOFF, stuck.py), the copy goes to ROM: the map looks right, the
+gate is open, wrong level numbers turn up. In the simulation Keen also leaves a
+trail (the COVER table is up there too), which was not reported, so this is
+likely but not proven. Why an access would be lost is not known.
+
+- `cart_off`: again until TRIG3 is 0. Also after flash access and at start-up.
+- `start_level` compares the map in RAM with VRAM after the copy; if it
+  differs: cartridge off, copy again, up to 8 times.
+- Test builds: FIXED in the I window counts switch-offs, copies and loads that
+  had to be repeated; the window opens by itself if any is not 0.
+
+Tests: the exact lost access, every 7th, 9th and 50th one lost, and a lost byte in
+the copy: gate right each time. Four map runs (4,928 updates) and levels 4, 9, 12
+and 16 without differences.

@@ -1,7 +1,7 @@
 # Commander Keen 2 VBXE — Manual
 
 *Commander Keen in Invasion of the Vorticons, Episode Two: The Earth Explodes*,
-on the Atari 8-bit computers with VBXE. Version 1.0.
+on the Atari 8-bit computers with VBXE. Version 1.0.1.
 
 The Vorticon Mothership hangs above Earth, with eight Tantalus Rays aimed at
 eight great cities. Billy Blaze, eight-year-old genius, has slipped on board.

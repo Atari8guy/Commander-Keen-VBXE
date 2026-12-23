@@ -52,6 +52,10 @@ dg_l1   lda dgw,x
         bne dg_l2
         dex
         bpl dg_l1
+        lda cfix                    ; something had to be put right
+        ora rfix
+        ora lbad
+        sta dgbad
         rts
 dg_l2   inc dgbad
         rts

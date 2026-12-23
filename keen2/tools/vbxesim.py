@@ -54,6 +54,8 @@ class Machine:
         self.car = None               # cartridge banks (8K each)
         self.pokey_irq = os.environ.get('POKEYIRQ') == '1'
         self.irq_next, self.irq_pend, self.pokey_log = 0, False, []
+        self.fbusy, self.slow_flash = {}, os.environ.get('SLOWFLASH') == '1'
+        self.lose_off, self.off_count, self.off_lost = int(os.environ.get('LOSEOFF', '0')), 0, 0
         self.cart_on = False
         self.cart_bank = 0
         self.basic_on = False
@@ -117,7 +119,12 @@ class Machine:
                 return self.xram[self._xb() * 0x4000 + a - 0x4000]
         if 0xA000 <= a < 0xC000:
             if self.cart_on:
-                return self.car[self.cart_bank][a - 0xA000]
+                d = self.car[self.cart_bank][a - 0xA000]
+                busy = self.fbusy.get(self.cart_bank >> 6)
+                if busy and self.cycles < busy[0]:      # status: DQ7 inverted, DQ6 toggles
+                    self.fbusy[self.cart_bank >> 6] = (busy[0], busy[1], busy[2] ^ 0x40)
+                    return (busy[1] ^ 0x80) & 0x80 | busy[2]
+                return d
             if self.basic_on and self.portb & 2 == 0 and not self.u1mb:
                 return 0xA5                  # BASIC ROM, not our RAM
         if a == 0xD013:
@@ -194,6 +201,8 @@ class Machine:
         Unlock $5555/$AA, $2AAA/$55 (chip addresses), then $A0 program a byte
         or $80, unlock, $30 sector erase. Operations finish at once."""
         chip = self.cart_bank >> 6
+        if self.fbusy.get(chip) and self.cycles < self.fbusy[chip][0]:
+            return                          # busy: commands are ignored
         ca = (self.cart_bank & 63) * 0x2000 + (a - 0xA000)
         st = self.fstate.get(chip, 0)
         cmd = ca & 0x7FFF
@@ -201,6 +210,8 @@ class Machine:
             b = self.car[self.cart_bank]
             b[a - 0xA000] &= v
             self.flash_writes += 1
+            if self.slow_flash:
+                self.fbusy[chip] = (self.cycles + 18, v, 0)              # 10 us
             st = 0
         elif v == 0xF0:
             st = 0
@@ -217,6 +228,8 @@ class Machine:
             for k in range(first, first + 8):
                 self.car[k][:] = b'\xff' * 0x2000
             self.flash_erases += 1
+            if self.slow_flash:
+                self.fbusy[chip] = (self.cycles + 2700000, 0xFF, 0)      # 1.5 s
             st = 0
         else:
             st = 0
@@ -227,6 +240,10 @@ class Machine:
         if self.car is None:
             return
         if a & 0x80:
+            self.off_count += 1
+            if self.lose_off and self.off_count % self.lose_off == 0 and self.cart_on:
+                self.off_lost += 1              # LOSEOFF=n: every nth switch-off is lost
+                return
             self.cart_on = False
         else:
             self.cart_on = True
