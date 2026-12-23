@@ -2,8 +2,8 @@
 ;  map.inc - M5a: the world map (logic bank)
 ;
 ;  From the reconstructed Keen 2 v1.31 source (GPL v2): KEENDEMO.C WorldMap,
-;  ScanWorldMap, GetPlayerPosition, WarpToSecretLevel; KEENSCRN.C
-;  ClipMapKeen, ControlMapKeen, CheckMapKeenTiles.
+;  ScanWorldMap, GetPlayerPosition; KEENSCRN.C
+;  ClipMapKeen, ControlMapKeen.
 ;
 ;  The info plane follows the map in RAM (MAP + lvtab+17/18): value & $7F,
 ;  bit 7 = blocks Keen. One map_logic call = one pass of the map loop.
@@ -16,10 +16,6 @@ SH_MAPD1    = 36
 SH_MAPL1    = 40
 SH_MAPU1    = 44
 MT_DONE     = 32                ; lvtab+: tile 77, 78-81 (done marks)
-MT_T325     = 37                ;         325, 99 (teleporter, red / icy)
-MT_T99      = 38
-MT_T338     = 39                ;         338-341, 342-345 (teleporter frames)
-MT_T342     = 43
 MSTEP       = 4*256             ; 4 pixels per pass
 
 ; ---- :1 = :2 (24-bit) + :3 (signed 16) -----------------------------------------
@@ -136,38 +132,9 @@ wms_s    COPY24 kx, wkx
         COPY24 ox3, wox
         COPY24 oy3, woy
         lda #0
-        sta tp_ph
-        sta tanim
-        sta tick2
-        sta mhidden
         sta manim
         sta menter
-        lda wwarp                   ; back from the secret level's warp
-        jeq wms_w
-        lda #0
-        sta wwarp
-        lda #S_TELEPORT
-        jsr play_snd
-        ldx #2                      ; WarpToSecretLevel: warp spot 2
-        jsr warp_spot
-        COPY24 kx, wsx
-        COPY24 ky, wsy
-        jsr cam_spot
-        lda wst
-        jsr tp_bases
-        lda tp_ab
-        sta tp_db
-        lda tp_pb
-        sta tp_dp
-        TILEOF kx
-        sta tp_dx
-        TILEOF ky
-        sta tp_dy
-        lda #16
-        sta tp_n
-        lda #2
-        sta tp_ph
-wms_w    jsr clamp_cam
+        jsr clamp_cam
         lda #SH_MAPD1
         sta shape
         sta bshape
@@ -251,42 +218,6 @@ wsm_n    iny
         jcc wsm_y
         rts
 
-; warp spot X -> wsx, wsy, wst (tag)
-warp_spot
-        lda #0
-        sta wsx
-        sta wsy
-        lda wsp_x,x
-        jsr mtile24
-        COPY24 wsx, t24
-        lda wsp_y,x
-        jsr mtile24
-        COPY24 wsy, t24
-        lda wsp_t,x
-        sta wst
-        rts
-wsp_x   dta 28, 36, 62
-wsp_y   dta 6, 5, 37
-wsp_t   dta 1, 1, 0
-
-; camera on kx, ky - (9, 3) tiles
-cam_spot
-        SUB24I ox3, kx, 9*TG
-        SUB24I oy3, ky, 3*TG
-        rts
-
-; A = tag -> tp_ab (frame 0 index offset into lvtab), tp_pb (put tile index)
-tp_bases
-        ldx #MT_T338
-        ldy lvtab+MT_T325
-        cmp #0
-        jeq wtb_1
-        ldx #MT_T342
-        ldy lvtab+MT_T99
-wtb_1    stx tp_ab
-        sty tp_pb
-        rts
-
 ; clamp ox3/oy3 to the level's origin bounds (port: the original doesn't)
 clamp_cam
         lda ox3+2                   ; below 2 tiles (or negative)?
@@ -339,13 +270,6 @@ map_logic
         inc inttime+1
 wml_0    lda #0
         sta menter
-        lda tp_ph
-        jeq wml_1
-        jsr tele_pass
-        lda #0
-        sta manim
-        jmp wml_out
-wml_1    sta mhidden
         sta mlev
         lda shape                   ; hitbox from the base shape
         sta bshape
@@ -370,15 +294,11 @@ wmy_l    ldy my
         ldy mx
         lda (gp),y
         jeq wmy_n
-        sta mlev
-        sty spx
-        lda my
-        sta spy
-        lda mlev
+        and #$7F                    ; (bit 7: a gate)
         cmp #$7F                    ; Keen's spawn point (255)
-        jne wmy_n
+        jne wmy_s
         lda #0
-        sta mlev
+wmy_s    sta mlev
 wmy_n    lda my
         cmp mtb
         inc my
@@ -477,20 +397,8 @@ wml_cc   dex
 wml_cn   ADD24S kx, xmv
         ADD24S ky, ymv
         jsr map_scroll
-        lda mlev                    ; CheckMapKeenTiles
+        lda mlev                    ; a level (CheckMapKeenTiles: nothing in Episode 2)
         jeq wml_out
-        cmp #20                     ; the ship: its window (main program)
-        bne wml_s
-        lda #1
-        sta mship
-        jmp wml_out
-wml_s
-        and #$20
-        jeq wml_lv
-        jsr tele_start
-        jmp wml_out
-wml_lv   lda mlev
-        and #$7F
         sta menter
 wml_out
 map_sprites
@@ -498,8 +406,7 @@ map_sprites
         sta oxt
         TILEOF oy3
         sta oyt
-        lda mhidden
-        eor #1
+        lda #1
         sta nspr
         lda kx+1
         sta spx_lo
@@ -800,128 +707,6 @@ wmsc_um  lda #0
         lda #$20
         sta oy3+1
         rts
-
-; ---- teleporters ------------------------------------------------------------
-; mlev = $20 | t2 << 2 | t1 (each + 1), spot (spx, spy) = the teleporter used
-tele_start
-        lda #S_TELEPORT
-        jsr play_snd
-        lda mlev                    ; source: its tag is warp spot t2's
-        lsr @
-        lsr @
-        and #3
-        tax
-        dex
-        lda wsp_t,x
-        jsr tp_bases
-        lda tp_ab
-        sta tp_sb
-        lda tp_pb
-        sta tp_sp
-        lda spx
-        sta tp_sx
-        lda spy
-        sta tp_sy
-        lda mlev                    ; destination: warp spot t1
-        and #3
-        tax
-        dex
-        stx tp_t1
-        lda wsp_t,x
-        jsr tp_bases
-        lda tp_ab
-        sta tp_db
-        lda tp_pb
-        sta tp_dp
-        ldx tp_t1
-        lda wsp_x,x
-        sta tp_dx
-        lda wsp_y,x
-        sta tp_dy
-        lda #0
-        sta tick2
-        lda #16
-        sta tp_n
-        lda #1
-        sta tp_ph
-        rts
-
-; one pass of the teleport: 16 frames at the source, move, 16 at the
-; destination, then wait for both buttons up (Keen is hidden while it animates)
-tele_pass
-        lda #0
-        sta mhidden
-        lda tp_ph
-        cmp #3
-        jeq wtp_wait
-        lda tp_n
-        jne wtp_anim
-        lda tp_ph                   ; this end is done: put the tile back
-        cmp #1
-        jne wtp_d
-        lda tp_sx
-        sta ctx
-        lda tp_sp
-        ldy tp_sy
-        jsr msettile
-        ldx tp_t1                   ; move to the destination
-        jsr warp_spot
-        COPY24 kx, wsx
-        COPY24 ky, wsy
-        jsr cam_spot
-        jsr clamp_cam
-        lda #0
-        sta tick2
-        lda #16
-        sta tp_n
-        lda #2
-        sta tp_ph
-        jmp wtp_anim
-wtp_d    lda tp_dx                   ; destination done
-        sta ctx
-        lda tp_dp
-        ldy tp_dy
-        jsr msettile
-        lda #3
-        sta tp_ph
-wtp_wait lda btn1
-        ora btn2
-        jne wtp_x
-        lda #0
-        sta tp_ph
-wtp_x    rts
-wtp_anim lda tick2                   ; every second frame: next of 4
-        jne wta_1
-        lda tanim
-        clc
-        adc #1
-        and #3
-        sta tanim
-wta_1    lda tick2
-        eor #1
-        sta tick2
-        dec tp_n
-        lda #1
-        sta mhidden
-        ldx tp_sb                   ; this end's frame tiles
-        ldy tp_sx
-        lda tp_sy
-        sta my
-        lda tp_ph
-        cmp #1
-        jeq wta_2
-        ldx tp_db
-        ldy tp_dx
-        lda tp_dy
-        sta my
-wta_2    sty ctx
-        txa
-        clc
-        adc tanim
-        tax
-        lda lvtab,x
-        ldy my
-        jmp msettile
 
 ; ---- bank 1 copies of the bank 0 helpers ------------------------------------
 mhitbox ldx shape

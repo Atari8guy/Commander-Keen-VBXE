@@ -840,7 +840,24 @@ k_5     cmp #$2D                    ; T: the original's C+T+Space cheat
         lda #15
         sta kcards
         rts
-k_6
+k_6     cmp #$3A                    ; D: this level is done
+        bne k_7
+        lda mapmode
+        bne k_x
+        lda #1
+        sta done
+        rts
+k_7     cmp #$38                    ; F: one more city saved (seven at most)
+        bne k_6b
+        lda parts
+        cmp #$7F
+        beq k_x
+        sec
+        rol @
+        sta parts
+        and #$7F
+        sta parts
+        rts
 k_6b    ldx #9                      ; 1-9, 0
 k_4     cmp keytab,x
         beq k_lv
@@ -1396,7 +1413,7 @@ msg_novbxe
         dta c'KEEN 2 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M4',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 2 VBXE  M5',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128

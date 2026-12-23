@@ -250,3 +250,37 @@ randomly late interrupts: 5,093 updates and 1,300 screens, also exact. All
 eight rays were blown up by script, Elites were killed by script, and the ray
 switch was followed to the high scores. Speed is 95-100%, with deaths and
 restarts counted in (98-100% in the Ultimate 1MB runs).
+
+## Milestone 5: world map, city progress and saves
+
+The map code came over from Keen 1 and needed little: Episode 2 has no ship
+and no teleporters, and no level contains a secret-exit tile, so all of that
+is gone (1.1 KB less in the map bank).
+
+- **Levels 1 and 5** are gates: their entrances carry the "blocks" bit
+  ($8000), so Keen can't walk past until the level is done. The original's
+  comment says the bit must be masked off before the level number is used as
+  an index; the port keeps it in bit 7 and masks it when a button is pressed.
+  The done mark (2x2) clears the bit, which opens the gate.
+- **Cities** are kept when a level is completed and lost again if Keen dies in
+  the level where he saved them. All eight end the game: until the ending
+  (M6) the port goes straight to the high scores.
+- **Status screen**: the eight names in the original's places.
+- **Saves**: signature 'K2S', cities and done levels included; on the disk, or
+  in the cartridge's flash (banks 104-119).
+- New test keys: D finishes the level, F adds a city (up to seven).
+
+`tools/mapref.py` is the original's map loop in Python, `tools/test_map.py`
+plays the game's map next to it. It also ends levels (completed or died, with
+or without a city), compares score, Keens, shots, cities and done levels with
+the original's rules, saves, switches the machine off, boots it from the disk
+or cartridge as it was left, and continues.
+
+Test results, 8 runs (4 disk, 4 cartridge, one of each kind in a hardware
+variant): 0 mismatches in 17,234 map updates, 0 differences in 7,864 screens,
+333 levels entered, 31 saves, 34 power-offs with a restore. By script: high
+scores with cities after a power-off, a full flash log changing to the other
+sector with every save intact, a cartridge that can't be written, a missing
+disk, both gates and both Elder messages.
+A short level run after the change (levels 1, 5, 8, 10, 13, 16, half from disk)
+was exact too: 954 updates, 366 screens.

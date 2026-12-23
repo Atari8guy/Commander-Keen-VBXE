@@ -66,7 +66,7 @@ RES_PICS = ['IDLOGO', 'HIGHSCOR', 'NAME', 'SCORE', 'GAMEOVER']
 VR_RPICS2 = 0x00F000            # ... and after the sounds
 RES_PICS2 = ['SAVED']
 SAVE_SLOTS = 9                  # then one page of high scores
-MAP_TILES = (77, 78, 79, 80, 81, 325, 99, 338, 339, 340, 341, 342, 343, 344, 345)  # done marks
+MAP_TILES = (77, 78, 79, 80, 81)            # the map's done marks: header bytes 32-36
 PROG_ORG = 0x0900
 FLASH_SAVE_BANK = 104          # CAR: banks 104-119 = flash sectors 13 and 14 (saves)
 CAR_TYPE = 42                 # Atarimax 1 MB flash cartridge

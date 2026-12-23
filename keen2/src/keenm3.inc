@@ -64,9 +64,7 @@ ng_1    sta score,x
         sta kx+1
         sta kx+2
         sta direct
-        sta mship
         sta wsaved                  ; Keen starts at his spot on the map
-        sta wwarp
         ldx #15
 ng_l    sta leveldone,x
         dex
@@ -111,18 +109,13 @@ level_over
         .endif
         lda done                    ; back to the world map
         beq lo_md
-        cmp #2
-        beq lo_mw
         ldx level                   ; completed
         lda #1
         sta leveldone,x
-        bne lo_fin
-lo_mw   lda #1                      ; the secret warp
-        sta wwarp
-lo_fin  lda parts                   ; all eight cities: the ending (DoFinale)
+        lda parts                   ; all eight cities: the ending (DoFinale)
         cmp #$FF
         jne load_map
-        jmp fin_start
+        jmp game_end                ; (Milestone 6: fin_start, the ending, first)
 lo_md   lda parts0                  ; died: lose this level's city
         sta parts
         lda #1                      ; the map shows the Keens left

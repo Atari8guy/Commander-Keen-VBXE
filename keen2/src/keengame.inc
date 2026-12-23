@@ -806,7 +806,6 @@ wky     .ds 3
 wox     .ds 3
 woy     .ds 3
 wsaved  .ds 1
-wwarp   .ds 1
 entx    .ds 16              ; level entrances on the map
 enty    .ds 16
 entt    .ds 16              ; 0 one tile, 1 2x2, $FF none
@@ -829,31 +828,9 @@ mdd     .ds 3
 mbx     .ds 1
 mby     .ds 1
 mwall   .ds 1
-spx     .ds 1
-spy     .ds 1
-tp_ph   .ds 1
-tp_n    .ds 1
-tp_sx   .ds 1
-tp_sy   .ds 1
-tp_sb   .ds 1
-tp_sp   .ds 1
-tp_dx   .ds 1
-tp_dy   .ds 1
-tp_db   .ds 1
-tp_dp   .ds 1
-tp_t1   .ds 1
-tp_ab   .ds 1
-tp_pb   .ds 1
-tanim   .ds 1
-tick2   .ds 1
-mhidden .ds 1
 manim   .ds 1
 infoofs .ds 2
-wsx     .ds 3
-wsy     .ds 3
-wst     .ds 1
 ; window and menu variables: the boot loader's second page, free once running
-mship   = $0800
 showmsg = $0801
 showlv  = $0802
 winup   = $0803               ; a window is on the screen
