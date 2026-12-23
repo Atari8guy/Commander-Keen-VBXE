@@ -200,7 +200,8 @@ def new_start():
 
 
 def starts():
-    return INPUTS[len(INPUTS) - R('LTICKS', 2):] if R('LTICKS', 2) else []
+    n = R('INTTIME', 2) // 6                       # passes since the map was loaded (LTICKS also counts
+    return INPUTS[len(INPUTS) - n:] if n else []   # the extra picture after a game over)
 
 
 t0 = time.time()
