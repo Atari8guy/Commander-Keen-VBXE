@@ -27,12 +27,12 @@ jobs:
           python -m pip install pyinstaller
           python -m PyInstaller --noconfirm keenbuilder/keenbuilder.spec
       - name: Package
-        run: |
-          New-Item -ItemType Directory -Force KeenBuilder | Out-Null
-          Copy-Item dist\KeenBuilder.exe, COPYING, tools\MADS-LICENSE.txt KeenBuilder\
-          Copy-Item keen1\MANUAL.md KeenBuilder\MANUAL-Keen1.md
-          Copy-Item keen2\MANUAL.md KeenBuilder\MANUAL-Keen2.md
-          Compress-Archive -Path KeenBuilder\* -DestinationPath KeenBuilder-Windows.zip
+        run: |                          # (not a folder named KeenBuilder: on Windows that is keenbuilder/)
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item dist\KeenBuilder.exe, COPYING, tools\MADS-LICENSE.txt package\
+          Copy-Item keen1\MANUAL.md package\MANUAL-Keen1.md
+          Copy-Item keen2\MANUAL.md package\MANUAL-Keen2.md
+          Compress-Archive -Path package\* -DestinationPath KeenBuilder-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: KeenBuilder-Windows
