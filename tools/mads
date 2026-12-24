@@ -1,0 +1,18 @@
+#!/bin/sh
+# MADS for the build scripts on Linux and macOS. PC Linux uses the copy in this
+# folder; any other system uses the mads on the PATH (or set MADS=<path to mads>).
+here=$(cd "$(dirname "$0")" && pwd)
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64|Linux-amd64)
+    if [ -f "$here/mads-linux-x86_64" ]; then
+      [ -x "$here/mads-linux-x86_64" ] || chmod +x "$here/mads-linux-x86_64"
+      exec "$here/mads-linux-x86_64" "$@"
+    fi ;;
+esac
+other=$(command -v mads)
+if [ -n "$other" ] && ! [ "$other" -ef "$0" ]; then
+  exec "$other" "$@"
+fi
+echo "No MADS for this system. Get it from https://github.com/tebe6502/Mad-Assembler" >&2
+echo "and put mads on the PATH, or set MADS=<path to mads>." >&2
+exit 1

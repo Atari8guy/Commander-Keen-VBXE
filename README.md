@@ -41,9 +41,13 @@ GitHub builds the .exe from `.github/workflows/keenbuilder.yml`.
 
 ### From the command line
 
-You need Python 3 and the [MADS assembler](https://github.com/tebe6502/Mad-Assembler)
-(on the PATH, or set `MADS=<path to mads>`; on Windows the copy in `tools\` is
-used).
+You need Python 3. The MADS assembler is included in `tools/` for Windows and for
+Linux on a 64-bit PC, so there is nothing else to install there. On a Mac or an
+ARM computer such as a Raspberry Pi, get
+[MADS](https://github.com/tebe6502/Mad-Assembler) (its `bin` folder has Mac
+versions) and put `mads` on the PATH, or set `MADS=<path to mads>`. `MADS`
+is always used first if it is set. Don't put another `mads` in `keen1/tools/` or
+`keen2/tools/`: it would be used instead of the included one.
 
 ```
 python keen1/tools/build.py <Keen 1 folder or zip>
@@ -57,7 +61,7 @@ python keenbuilder/engine.py <Keen folder or zip> <output folder>     every epis
 | --- | --- |
 | `keen1/`, `keen2/` | One episode each, laid out the same way: `src/` the game (MADS), `tools/` its converter, simulator and tests, `docs/DEVLOG.md` how it was built, `MANUAL.md`, `README.md` |
 | `keenbuilder/` | KeenBuilder, the Windows builder for both |
-| `tools/` | MADS 2.1.7 for Windows, by Tomasz Biela (MIT licence) |
+| `tools/` | MADS 2.1.7 for Windows and Linux, by Tomasz Biela (MIT licence) |
 
 Each episode has its own copy of the source, so work on one never changes the
 other.
