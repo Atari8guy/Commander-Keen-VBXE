@@ -417,3 +417,6 @@ while frame < FRAMES:
 stats['bumps'] = ref.blocked
 print('map (%s): %d frames, %d flash writes, %d erases' % (MEDIA, FRAMES, getattr(m, 'flash_writes', 0), getattr(m, 'flash_erases', 0)))
 print('total: %s, %ds host' % (stats, time.time() - t0))
+if m.leaks:
+    print('MISMATCH: %d writes through the VBXE window over an extended bank' % m.leaks)
+    sys.exit(1)

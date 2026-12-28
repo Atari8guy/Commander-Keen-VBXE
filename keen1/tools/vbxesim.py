@@ -18,6 +18,8 @@ LINE_CYCLES = 114
 SETVBV, SYSVBV, CIOV, DSKINV, XITVBV = 0xE45C, 0xE45F, 0xE456, 0xE453, 0xE462
 RET_SENTINEL = 0xFFF0
 
+BUSLEAK = int(os.environ.get('BUSLEAK', 0))     # n: every nth such write reaches the bank
+
 
 class Machine:
     def __init__(self):
@@ -55,6 +57,7 @@ class Machine:
         self.cart_bank = 0
         self.basic_on = False
         self.portb = 0xFF
+        self.leaks = 0                  # window writes while an extended bank is selected
         self.sio_reads = 0
         self.os_halt = None
         self.nmi_cyc = 0
@@ -147,6 +150,12 @@ class Machine:
             w = self._win(a)
             if w is not None:
                 self.vram[w] = v
+                if a < 0x8000 and not self.portb & 0x10:
+                    # the VBXE window over a selected extended bank: on the real
+                    # Atari with an Ultimate 1MB the bank can take the write too
+                    self.leaks += 1
+                    if BUSLEAK and self.leaks % BUSLEAK == 0:
+                        self.xram[self._xb() * 0x4000 + a - 0x4000] = v
                 return
             if 0x5000 <= a < 0x5800 and self.u1mb and not self.portb & 0x80 and self.portb & 1:
                 return

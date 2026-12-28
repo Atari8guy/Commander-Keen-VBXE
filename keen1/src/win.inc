@@ -21,6 +21,8 @@ SH_KWALKR1 = 0                  ; KEENWALKR1SPR
 wblit   ldy #VB_BLITTER
 xwbl_w   lda (vbx),y
         bne xwbl_w
+        lda pb_main                 ; (not over an extended bank: see vbi)
+        sta PORTB
         jsr bank0                   ; window = VRAM $000000
         ldx #2
 xwbl_c   lda wsrc,x
@@ -76,6 +78,9 @@ xwbl_e   lda (vbx),y
         sta curbank
         ldy #VB_MEMAC_BANK
         sta (vbx),y
+        lda pb_bank                 ; and that bank back
+        ora #$04
+        sta PORTB
 xwbl_x   rts
 
 ; wdst = shown view + Y pixels down + column X (signed: x*8 - 32 - pan)

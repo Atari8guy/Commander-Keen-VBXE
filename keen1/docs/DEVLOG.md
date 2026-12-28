@@ -715,3 +715,23 @@ so it can run from a read-only place. `tools/keenbuilder.spec` makes it one
 MADS 2.1.7 and 2.1.9 give byte-identical images. Tested: the app on Linux under
 Xvfb and as a PyInstaller one-file build (KEENBUILDER_AUTO="zip|out" drives it
 for tests), output identical to the command-line build.
+
+## 1.0.1: writes that reached the wrong memory
+
+Found in Keen 3 on the real Atari (VBXE, Ultimate 1MB) as a freeze when a level restarted.
+Once a frame the VBI can write the new screen address through VBXE's window at $4006-$4008, and
+the text windows write a blitter list at $7E00. Both could happen while an extended memory
+bank was selected at $4000. By all the evidence an Ultimate 1MB then takes the write too,
+so three bytes landed in the game's own code or data (at the start of the logic bank, the
+map bank or a disk cache bank).
+
+This game has the same code. It was never seen to freeze this way.
+Fix: PORTB selects main memory around both writes.
+Nothing else in the game changed; saved games keep their format.
+
+The simulator counts such writes (m.leaks) and the tests fail if there are any;
+BUSLEAK=1 lets them reach the bank. With it v1.0 hung after a game over in one map run of
+3,000 frames (test_m5, ATR, seed 3) that runs through without it, and in v1.0.1 with it.
+All 16 levels and the map match on ATR and CAR.
+
+test_m4.py also finds the objects with U1MB=1 now.

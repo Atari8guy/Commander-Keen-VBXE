@@ -630,4 +630,7 @@ for LV in range(FIRST, LAST + 1):
     select(LV)
     total += play(LV, kr.Game())
 print('total: %s, %.0fs host' % (stats, time.time() - t0))
+if m.leaks:
+    print('MISMATCH: %d writes through the VBXE window over an extended bank' % m.leaks)
+    total += 1
 sys.exit(1 if total else 0)

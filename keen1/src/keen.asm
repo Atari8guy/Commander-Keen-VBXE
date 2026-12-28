@@ -708,6 +708,10 @@ vbi_0   lda vbilock
         beq vbi_x
         lsr @
         bcc vbi_l                   ; overlay already moved, list was waiting
+        lda PORTB                   ; never write through VBXE's window over an
+        pha                         ; extended bank: an Ultimate 1MB takes the
+        lda pb_main                 ; write too (docs/DEVLOG.md, 1.0.1)
+        sta PORTB
         ldy #VB_MEMAC_BANK
         lda #$80
         sta (vbx),y
@@ -719,6 +723,8 @@ vbi_0   lda vbilock
         sta WIN+xdl_ov+2
         lda curbank
         sta (vbx),y
+        pla
+        sta PORTB
 vbi_l   lda pend
         and #2
         beq vbi_d
@@ -1341,7 +1347,7 @@ msg_novbxe
         dta c'KEEN 1 VBXE needs a VBXE with the FX core.',$9B
 msg_end
 msg_load
-        dta $7D,$9B,c'  COMMANDER KEEN 1 VBXE  v1.0',$9B,$9B
+        dta $7D,$9B,c'  COMMANDER KEEN 1 VBXE  v1.0.1',$9B,$9B
         dta c'  Loading, please wait.',$9B,$9B,c'  '
 msg_load_end
 msg_no128

@@ -110,6 +110,10 @@ for _ in range(4000):
 R = lambda n, k=1: sum(m.ram[labels[n] + i] << (8 * i) for i in range(k))
 from titlenav import through_title
 through_title(m, R)
+_pb = m.portb                       # the bank with the objects: the one the
+m.portb = R('PB_BANK')             # game's PORTB value picks (not the first with a U1MB)
+OBBASE += m._xb() * 0x4000
+m.portb = _pb
 print('%s booted in %.1fs host, %d emulated frames' % (MEDIA, time.time() - t0, m.cycles // 29868))
 m.run_frames(10)
 
@@ -505,4 +509,7 @@ for LV in range(FIRST, LAST + 1):
     select(LV)
     total += play(LV, kr.Game())
 print('total: %s, %.0fs host' % (stats, time.time() - t0))
+if m.leaks:
+    print('MISMATCH: %d writes through the VBXE window over an extended bank' % m.leaks)
+    total += 1
 sys.exit(1 if total else 0)

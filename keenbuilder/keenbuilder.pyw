@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine                                       # noqa: E402
 
 TITLE = 'KeenBuilder - Commander Keen VBXE'
-VERSION = '2.0'
+VERSION = '2.0.1'
 GREEN, RED, GREY = '#070', '#b00', '#555'
 
 

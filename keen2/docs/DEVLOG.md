@@ -380,3 +380,22 @@ likely but not proven. Why an access would be lost is not known.
 Tests: the exact lost access, every 7th, 9th and 50th one lost, and a lost byte in
 the copy: gate right each time. Four map runs (4,928 updates) and levels 4, 9, 12
 and 16 without differences.
+
+### 1.0.2: writes that reached the wrong memory
+
+Found in Keen 3 on the real Atari (VBXE, Ultimate 1MB) as a freeze when a level restarted.
+Once a frame the VBI can write the new screen address through VBXE's window at $4006-$4008, and
+the text windows write a blitter list at $7E00. Both could happen while an extended memory
+bank was selected at $4000. By all the evidence an Ultimate 1MB then takes the write too,
+so three bytes landed in the game's own code or data (at the start of the logic bank, the
+map bank or a disk cache bank).
+
+This game has the same code. It was never seen to freeze this way, but it may be behind the open first gate
+(see 1.0.1; not proven).
+Fix: PORTB selects main memory around both writes.
+Nothing else in the game changed; saved games keep their format.
+
+The simulator counts such writes (m.leaks) and the tests fail if there are any;
+BUSLEAK=1 lets them reach the bank. With it the old version's world map goes wrong;
+now all 16 levels and the map with its saves match on ATR and CAR, and both endings
+(one on each).

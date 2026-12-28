@@ -241,3 +241,6 @@ for frame in range(FRAMES):
         if stats['mism'] <= 5:
             print('  frame %d: atari vs ref %s' % (frame, {k: (a[k], r[k]) for k in a if a[k] != r[k]}))
 print('map (%s): %d frames, %s, %.0fs host' % (MEDIA, FRAMES, stats, time.time() - t0))
+if m.leaks:
+    print('MISMATCH: %d writes through the VBXE window over an extended bank' % m.leaks)
+    sys.exit(1)

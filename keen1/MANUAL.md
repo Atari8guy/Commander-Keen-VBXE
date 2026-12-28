@@ -1,7 +1,7 @@
 # Commander Keen 1 VBXE — Manual
 
 *Commander Keen in Invasion of the Vorticons, Episode One: Marooned on Mars*,
-on the Atari 8-bit computers with VBXE. Version 1.0.
+on the Atari 8-bit computers with VBXE. Version 1.0.1.
 
 Billy Blaze, eight-year-old genius, has built a spaceship in his backyard and
 flown it to Mars. While he was out exploring, the Vorticons stole four parts

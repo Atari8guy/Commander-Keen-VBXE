@@ -185,3 +185,6 @@ for k, n in seen:
     total[k] = total.get(k, 0) + 1
 print('%s (%s): pictures compared %s, %d differ; %d text windows, end text %d; %d frames; then mapmode %d, drops %d'
       % (WHICH, MEDIA, total, bad, windows, texts, frames, R('MAPMODE'), R('DROPS', 2)))
+if m.leaks:
+    print('MISMATCH: %d writes through the VBXE window over an extended bank' % m.leaks)
+    sys.exit(1)
