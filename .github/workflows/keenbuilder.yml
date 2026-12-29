@@ -1,12 +1,12 @@
 # Builds KeenBuilder.exe (the Windows point-and-click builder) on GitHub's
-# Windows machines. Run it from the Actions tab, or push a tag such as v1.0 or keen2-v1.0:
+# Windows machines. Run it from the Actions tab, or push a tag such as v1.0, keen2-v1.0 or keen3-v1.0:
 # then the .exe is also attached to that release.
 name: KeenBuilder for Windows
 
 on:
   workflow_dispatch:
   push:
-    tags: ['v*', 'keen2-v*']
+    tags: ['v*', 'keen2-v*', 'keen3-v*']
 
 permissions:
   contents: write
@@ -32,6 +32,7 @@ jobs:
           Copy-Item dist\KeenBuilder.exe, COPYING, tools\MADS-LICENSE.txt package\
           Copy-Item keen1\MANUAL.md package\MANUAL-Keen1.md
           Copy-Item keen2\MANUAL.md package\MANUAL-Keen2.md
+          Copy-Item keen3\MANUAL.md package\MANUAL-Keen3.md
           Compress-Archive -Path package\* -DestinationPath KeenBuilder-Windows.zip
       - uses: actions/upload-artifact@v4
         with:

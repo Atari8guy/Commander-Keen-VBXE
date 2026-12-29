@@ -1,15 +1,18 @@
 # Commander Keen VBXE
 
-Unofficial ports of the first two *Commander Keen* episodes to the Atari 8-bit
-computers with VBXE: every level, enemy, sound and ending, at the original's
-speed on NTSC and PAL.
+Unofficial ports of the first three *Commander Keen* episodes, *Invasion of the
+Vorticons*, to the Atari 8-bit computers with VBXE: every level, enemy, sound and
+ending. They run at the original's speed on NTSC and PAL; Episode 3 can get
+choppy for a moment where many enemies crowd together. All three are tested on a
+real NTSC Atari. PAL is only tested in a simulator.
 
 | Episode | Folder | You need | Manual |
 | --- | --- | --- | --- |
 | 1: Marooned on Mars | [keen1/](keen1/README.md) | nothing: ready to play from the Releases page | [keen1/MANUAL.md](keen1/MANUAL.md) |
 | 2: The Earth Explodes | [keen2/](keen2/README.md) | your own v1.31 copy (never shareware), to build it from | [keen2/MANUAL.md](keen2/MANUAL.md) |
+| 3: Keen Must Die! | [keen3/](keen3/README.md) | your own v1.31 copy (never shareware), to build it from | [keen3/MANUAL.md](keen3/MANUAL.md) |
 
-Both need a VBXE (FX core) and 128K with 130XE banking. Each comes as a
+All need a VBXE (FX core) and 128K with 130XE banking. Each comes as a
 self-booting disk image (ATR) and an AtariMax 1 MB cartridge (CAR for emulators,
 BIN for a real cartridge), and saves to its own disk image or cartridge flash.
 
@@ -20,8 +23,8 @@ own **Commander Keen v1.31** files and checks them before it starts:
 
 - **Episode 1**: the shareware release, as the unpacked folder or the zip it
   comes in.
-- **Episode 2** was never shareware, so you need a bought copy. The GOG edition
-  is v1.31 and works as it is. It holds Episode 1 v1.31, too.
+- **Episodes 2 and 3** were never shareware, so you need a bought copy. The GOG
+  edition is v1.31 and works as it is. It holds Episode 1 v1.31, too.
 
 ### On Windows: KeenBuilder
 
@@ -29,7 +32,7 @@ own **Commander Keen v1.31** files and checks them before it starts:
 with a few clicks and needs nothing else installed:
 
 1. **Folder...** or **Zip file...**: pick your Keen files. Subfolders are
-   searched, so a folder that holds both episodes is fine. A green line for each
+   searched, so a folder that holds all three episodes is fine. A green line for each
    episode says its files check out, and it is ticked.
 2. **Save to**: where the Atari files go (Documents\Keen-VBXE to start with).
 3. **Build**, then **Open folder**: an ATR, CAR and BIN for each ticked episode.
@@ -46,12 +49,13 @@ Linux on a 64-bit PC, so there is nothing else to install there. On a Mac or an
 ARM computer such as a Raspberry Pi, get
 [MADS](https://github.com/tebe6502/Mad-Assembler) (its `bin` folder has Mac
 versions) and put `mads` on the PATH, or set `MADS=<path to mads>`. `MADS`
-is always used first if it is set. Don't put another `mads` in `keen1/tools/` or
-`keen2/tools/`: it would be used instead of the included one.
+is always used first if it is set. Don't put another `mads` in an episode's
+`tools/` folder: it would be used instead of the included one.
 
 ```
 python keen1/tools/build.py <Keen 1 folder or zip>
 python keen2/tools/build.py <Keen 2 folder or zip>
+python keen3/tools/build.py <Keen 3 folder or zip>
 python keenbuilder/engine.py <Keen folder or zip> <output folder>     every episode it finds
 ```
 
@@ -59,12 +63,12 @@ python keenbuilder/engine.py <Keen folder or zip> <output folder>     every epis
 
 | Folder | What it is |
 | --- | --- |
-| `keen1/`, `keen2/` | One episode each, laid out the same way: `src/` the game (MADS), `tools/` its converter, simulator and tests, `docs/DEVLOG.md` how it was built, `MANUAL.md`, `README.md` |
-| `keenbuilder/` | KeenBuilder, the Windows builder for both |
+| `keen1/`, `keen2/`, `keen3/` | One episode each, laid out the same way: `src/` the game (MADS), `tools/` its converter, simulator and tests, `docs/DEVLOG.md` how it was built, `MANUAL.md`, `README.md` |
+| `keenbuilder/` | KeenBuilder, the Windows builder for all three |
 | `tools/` | MADS 2.1.7 for Windows and Linux, by Tomasz Biela (MIT licence) |
 
 Each episode has its own copy of the source, so work on one never changes the
-other.
+others.
 
 ## Credits
 

@@ -1,10 +1,10 @@
 """engine.py - what KeenBuilder does, without the window: finds the Commander
 Keen episodes in a folder or zip, and builds the Atari images of each with that
-episode's own converter (keen1/tools/build.py, keen2/tools/build.py).
+episode's own converter (keen1/tools/build.py and so on).
 
     python keenbuilder/engine.py <Keen folder or zip> <output folder> [--test]
 
-The two converters are separate programs that share module names (build,
+The converters are separate programs that share module names (build,
 mkimage, unlzexe, ...), so only one set is loaded at a time, always from its
 own folder.
 """
@@ -31,6 +31,7 @@ class Episode:
 EPISODES = [
     Episode(1, 'Marooned on Mars', 'keen1', 'the shareware episode, or the GOG edition'),
     Episode(2, 'The Earth Explodes', 'keen2', 'sold, never shareware: the GOG edition works'),
+    Episode(3, 'Keen Must Die!', 'keen3', 'sold, never shareware: the GOG edition works'),
 ]
 
 

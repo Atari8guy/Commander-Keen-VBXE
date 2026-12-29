@@ -1,8 +1,7 @@
-"""KeenBuilder - build Commander Keen 1 and 2 VBXE for the Atari with a few clicks.
+"""KeenBuilder - build Commander Keen 1, 2 and 3 VBXE for the Atari with a few clicks.
 
 Pick the folder or zip with your Commander Keen files. KeenBuilder finds
-Episode 1 and Episode 2 (v1.31) in it, in any subfolder, and builds the ones
-that are ticked. The work is done by engine.py with each episode's converter.
+Episodes 1 to 3 (v1.31) in it, in any subfolder, and builds the ones that are ticked. The work is done by engine.py with each episode's converter.
 As KeenBuilder.exe (see keenbuilder.spec) it carries Python and MADS.
 """
 import os
@@ -18,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine                                       # noqa: E402
 
 TITLE = 'KeenBuilder - Commander Keen VBXE'
-VERSION = '2.0.1'
+VERSION = '3.0'
 GREEN, RED, GREY = '#070', '#b00', '#555'
 
 
@@ -40,7 +39,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(TITLE)
-        self.minsize(660, 540)
+        self.minsize(660, 560)
         self.msgs = queue.Queue()
         self.src = tk.StringVar()
         self.out = tk.StringVar(value=default_out())
@@ -69,8 +68,8 @@ class App(tk.Tk):
         ttk.Label(f, text='Commander Keen VBXE - KeenBuilder v%s' % VERSION, font=('Segoe UI', 14, 'bold')).grid(
             row=0, column=0, columnspan=4, sticky='w')
         ttk.Label(f, text='Builds the Atari disk (ATR) and AtariMax cartridge (CAR, BIN) images from your '
-                          'own Commander Keen v1.31 files. Pick a folder or zip that holds Episode 1, '
-                          'Episode 2 or both; subfolders are searched too.', wraplength=620).grid(
+                          'own Commander Keen v1.31 files. Pick a folder or zip that holds one or '
+                          'more of Episodes 1 to 3; subfolders are searched too.', wraplength=620).grid(
             row=1, column=0, columnspan=4, sticky='w', pady=(2, 10))
 
         ttk.Label(f, text='1. Keen files:').grid(row=2, column=0, sticky='w')
@@ -147,8 +146,9 @@ class App(tk.Tk):
             self.states[ep.number].configure(text=text, foreground=GREEN if ok else RED if state == 'wrong' else GREY)
         self.configure(cursor='')
         if not usable:
-            self._log('No Commander Keen 1 or 2 v1.31 in %s.\nChoose the folder (or zip) with KEEN1.EXE and the '
-                      '.CK1 files, KEEN2.EXE and the .CK2 files, or a folder above them.' % p)
+            self._log('No Commander Keen 1, 2 or 3 v1.31 in %s.\nChoose the folder (or zip) with KEEN1.EXE and the '
+                      '.CK1 files, KEEN2.EXE and the .CK2 files, KEEN3.EXE and the .CK3 '
+                      'files, or a folder above them.' % p)
 
     def pick_out(self):
         p = filedialog.askdirectory(title='Where the Atari files should go')
