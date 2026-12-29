@@ -4,8 +4,14 @@ An unofficial port of *Commander Keen in Invasion of the Vorticons, Episode
 Two: The Earth Explodes* (id Software, 1991) to the Atari 8-bit computers with
 VBXE: all 16 levels, the Vorticon Mothership's map, every enemy, the moving
 platforms, switches, bridges and Tantalus Rays, the original sounds, the story,
-high scores, saved games and both endings, at the original's speed on NTSC and
-PAL.
+high scores, saved games and both endings, at the original's speed. Tested on a
+real NTSC Atari; PAL has only been tested in a simulator.
+
+| ![Title screen](docs/screens/title.png) | ![The Mothership map](docs/screens/map.png) |
+| :---: | :---: |
+| Title screen | The Mothership map |
+| ![Level 2, with Scrubs on the girders](docs/screens/level2.png) | ![Level 7, with a Vorticon ahead](docs/screens/level7.png) |
+| Level 2, with Scrubs on the girders | Level 7, with a Vorticon ahead |
 
 - Needs a VBXE (FX core) and 128K with 130XE banking.
 - `KEEN2.ATR` boots by itself; `KEEN2.CAR` (emulators) and `KEEN2.BIN` (real

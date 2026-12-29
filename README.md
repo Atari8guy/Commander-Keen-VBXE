@@ -6,6 +6,10 @@ ending. They run at the original's speed on NTSC and PAL; Episode 3 can get
 choppy for a moment where many enemies crowd together. All three are tested on a
 real NTSC Atari. PAL is only tested in a simulator.
 
+| [![Commander Keen 1](keen1/docs/screens/level1.png)](keen1/README.md) | [![Commander Keen 2](keen2/docs/screens/level2.png)](keen2/README.md) | [![Commander Keen 3](keen3/docs/screens/level2.png)](keen3/README.md) |
+| :---: | :---: | :---: |
+| Marooned on Mars | The Earth Explodes | Keen Must Die! |
+
 | Episode | Folder | You need | Manual |
 | --- | --- | --- | --- |
 | 1: Marooned on Mars | [keen1/](keen1/README.md) | nothing: ready to play from the Releases page | [keen1/MANUAL.md](keen1/MANUAL.md) |

@@ -6,6 +6,12 @@ VBXE: all 16 levels, the map of Vorticon VI with its teleporters and Messie, eve
 enemy, the Mangling Machine, the original sounds, the story, high scores, saved
 games and the ending.
 
+| ![Title screen](docs/screens/title.png) | ![The map of Vorticon VI](docs/screens/map.png) |
+| :---: | :---: |
+| Title screen | The map of Vorticon VI |
+| ![Level 2, under the Vorticon Women](docs/screens/level2.png) | ![Level 5, in a Vorticon house](docs/screens/level5.png) |
+| Level 2, under the Vorticon Women | Level 5, in a Vorticon house |
+
 - Needs a VBXE (FX core) and 128K with 130XE banking.
 - Runs at the original's speed. Where many enemies crowd together (levels 12 and
   14) the picture can get choppy for a moment.

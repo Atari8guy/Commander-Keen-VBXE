@@ -4,7 +4,14 @@ An unofficial port of *Commander Keen in Invasion of the Vorticons, Episode
 One: Marooned on Mars* (id Software, 1990) to the Atari 8-bit computers with
 VBXE. All 16 cities, the world map, every enemy, the pogo stick and ray gun,
 the original sounds, the story, high scores, saved games and the ending, at the
-original's speed on NTSC and PAL.
+original's speed. Tested on a real NTSC Atari; PAL has only been tested in a
+simulator.
+
+| ![Title screen](docs/screens/title.png) | ![The map of Mars](docs/screens/map.png) |
+| :---: | :---: |
+| Title screen | The map of Mars |
+| ![Level 1, with a Yorp](docs/screens/level1.png) | ![Level 8, with an ice cannon](docs/screens/level8.png) |
+| Level 1, with a Yorp | Level 8, with an ice cannon |
 
 - Needs a VBXE (FX core) and 128K with 130XE banking.
 - `KEEN1.ATR` boots by itself; `KEEN1.CAR` (emulators) and `KEEN1.BIN` (real
