@@ -27,8 +27,10 @@ own **Commander Keen v1.31** files and checks them before it starts:
 
 - **Episode 1**: the shareware release, as the unpacked folder or the zip it
   comes in.
-- **Episodes 2 and 3** were never shareware, so you need a bought copy. The GOG
-  edition is v1.31 and works as it is. It holds Episode 1 v1.31, too.
+- **Episodes 2 and 3** were never shareware, so you need a bought copy. You can
+  buy one from GOG: the
+  [Commander Keen Complete Pack](https://www.gog.com/en/game/commander_keen_complete_pack).
+  It is v1.31 and works as it is. It holds Episode 1 v1.31, too.
 
 ### On Windows: KeenBuilder
 
