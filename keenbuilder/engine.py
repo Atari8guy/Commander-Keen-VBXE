@@ -20,8 +20,9 @@ sys.dont_write_bytecode = True
 
 
 class Episode:
-    def __init__(self, number, title, folder, hint):
+    def __init__(self, number, title, folder, hint, version='v1.31'):
         self.number, self.title, self.folder, self.hint = number, title, folder, hint
+        self.version = version                      # the one the port is made from
         self.name = 'Commander Keen %d' % number
 
     def path(self, root=ROOT):
@@ -32,6 +33,7 @@ EPISODES = [
     Episode(1, 'Marooned on Mars', 'keen1', 'the shareware episode, or the GOG edition'),
     Episode(2, 'The Earth Explodes', 'keen2', 'sold, never shareware: the GOG edition works'),
     Episode(3, 'Keen Must Die!', 'keen3', 'sold, never shareware: the GOG edition works'),
+    Episode(4, 'Secret of the Oracle', 'keen4', 'v1.4 EGA: the GOG edition works', 'v1.4'),
 ]
 
 
@@ -72,8 +74,8 @@ def check(ep, src):
     except Exception as e:                       # (a damaged zip, no permission...)
         return 'missing', 'cannot be read: %s' % e
     if bad:
-        return 'wrong', 'not v1.31: %d file(s) differ (%s)' % (len(bad), ', '.join(bad[:3]))
-    return 'ok', 'v1.31, all %d files check out' % len(found)
+        return 'wrong', 'not %s: %d file(s) differ (%s)' % (ep.version, len(bad), ', '.join(bad[:3]))
+    return 'ok', '%s, all %d files check out' % (ep.version, len(found))
 
 
 def build(ep, src, out, test=False, mads=None, log=print):
@@ -84,19 +86,20 @@ def build(ep, src, out, test=False, mads=None, log=print):
             shutil.copytree(os.path.join(ep.path(), d), os.path.join(ep.path(work), d),
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'mads.exe'))
         kb = converter(ep, work)
+        names = [(f, '%sT%s' % os.path.splitext(f) if test else f) for f in kb.OUTPUTS]
+        os.makedirs(os.path.join(work, 'out'))
+        for f, dst in names:                     # what is there already: Episode 4's build keeps the saved games on it
+            if os.path.exists(os.path.join(out, dst)):
+                shutil.copyfile(os.path.join(out, dst), os.path.join(work, 'out', f))
         try:
             res = kb.build(src, out=os.path.join(work, 'out'), test=test, mads=mads or kb.find_mads(ROOT),
                            root=ep.path(work), log=log)
         except kb.BuildError as e:
             raise BuildError(str(e))
         os.makedirs(out, exist_ok=True)
-        names = []
-        for f in kb.OUTPUTS:
-            base, ext = os.path.splitext(f)
-            dst = base + 'T' + ext if test else f
+        for f, dst in names:
             shutil.copyfile(os.path.join(res, f), os.path.join(out, dst))
-            names.append((dst, os.path.getsize(os.path.join(out, dst))))
-    return names
+    return [(dst, os.path.getsize(os.path.join(out, dst))) for _, dst in names]
 
 
 def main():

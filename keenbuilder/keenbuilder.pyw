@@ -1,7 +1,7 @@
-"""KeenBuilder - build Commander Keen 1, 2 and 3 VBXE for the Atari with a few clicks.
+"""KeenBuilder - build Commander Keen 1 to 4 VBXE for the Atari with a few clicks.
 
 Pick the folder or zip with your Commander Keen files. KeenBuilder finds
-Episodes 1 to 3 (v1.31) in it, in any subfolder, and builds the ones that are ticked. The work is done by engine.py with each episode's converter.
+Episodes 1 to 3 (v1.31) and 4 (v1.4) in it, in any subfolder, and builds the ones that are ticked. The work is done by engine.py with each episode's converter.
 As KeenBuilder.exe (see keenbuilder.spec) it carries Python and MADS.
 """
 import os
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine                                       # noqa: E402
 
 TITLE = 'KeenBuilder - Commander Keen VBXE'
-VERSION = '3.0'
+VERSION = '4.0'
 GREEN, RED, GREY = '#070', '#b00', '#555'
 
 
@@ -68,8 +68,8 @@ class App(tk.Tk):
         ttk.Label(f, text='Commander Keen VBXE - KeenBuilder v%s' % VERSION, font=('Segoe UI', 14, 'bold')).grid(
             row=0, column=0, columnspan=4, sticky='w')
         ttk.Label(f, text='Builds the Atari disk (ATR) and AtariMax cartridge (CAR, BIN) images from your '
-                          'own Commander Keen v1.31 files. Pick a folder or zip that holds one or '
-                          'more of Episodes 1 to 3; subfolders are searched too.', wraplength=620).grid(
+                          'own Commander Keen files: v1.31 of Episodes 1 to 3, v1.4 of Episode 4. Pick a folder or '
+                          'zip that holds one or more of them; subfolders are searched too.', wraplength=620).grid(
             row=1, column=0, columnspan=4, sticky='w', pady=(2, 10))
 
         ttk.Label(f, text='1. Keen files:').grid(row=2, column=0, sticky='w')
@@ -146,9 +146,9 @@ class App(tk.Tk):
             self.states[ep.number].configure(text=text, foreground=GREEN if ok else RED if state == 'wrong' else GREY)
         self.configure(cursor='')
         if not usable:
-            self._log('No Commander Keen 1, 2 or 3 v1.31 in %s.\nChoose the folder (or zip) with KEEN1.EXE and the '
+            self._log('No Commander Keen 1, 2 or 3 v1.31 or 4 v1.4 in %s.\nChoose the folder (or zip) with KEEN1.EXE and the '
                       '.CK1 files, KEEN2.EXE and the .CK2 files, KEEN3.EXE and the .CK3 '
-                      'files, or a folder above them.' % p)
+                      'files, KEEN4E.EXE and the .CK4 files, or a folder above them.' % p)
 
     def pick_out(self):
         p = filedialog.askdirectory(title='Where the Atari files should go')
